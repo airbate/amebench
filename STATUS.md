@@ -42,6 +42,7 @@
 - 主人 2026-12-26 决定：批准建 GitHub 仓库并公开 amebench、重写 README（含结果数据表）；仍不自动发传播稿。
 
 ## 今日进展（有实质进展才写）
+- 2026-12-26：amebench 公开仓库上线（https://github.com/airbate/amebench），README 重写并附 M2/M3 结果数据表；清理提交历史中的 AI 署名，Contributors 仅保留仓库所有者。
 - 2026-12-24：按主人选项 ① 执行 max_tokens 重跑 pilot。`tools/eval_matrix_m3.py` 增加 `--run-label` 与 `protocol` 记录、MiniMax 不再单独覆盖 max_tokens、输出路径改为绝对路径；`tests/test_eval_matrix_m3.py` 同步。新 run label `m3_pilot_max65536`、新输出目录，旧 pilot 全部保留。结果 16/16 pass、0 error、$0.810；full 预测略超 $6/1.5M 护栏，暂停待主人决定。
 - 2026-12-23：项目立项；当天完成 M1 全部工作（W1/W2/W3/W4 + 两轮反作弊加固），5 个 worker 交付、5 轮独立 verifier 验收，M1 7/7 通过。
 - 2026-12-23：M2 当天完成。W5 方法论+24 task 来源（20/24 真实 workload）、W6 全量任务实现、W7 pilot+修复轮、W8 全量矩阵 240 次真实调用。矩阵结果：Kimi 60/60、DeepSeek 60/60、GLM 52/60、MiniMax 45/60（error 全为 token 耗尽，非作弊）；0 fail / 0 reward_hack；总成本 $3.69 + pilot $0.27。
