@@ -1,0 +1,61 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/minimax-m4",
+  "started_at": "2026-12-25T04:07:24.707196+00:00",
+  "request": {
+    "model": "fireworks-nexus/minimax-m4",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: rmsnorm_quantize_int8\nop: rmsnorm_quantize_int8\ndescription: Per-head-independent row RMSNorm followed by symmetric per-token dynamic\n  INT8 quantization\ntrack: general\nparameters:\n  eps: 1.0e-06\n  zero_point: 0\n  rounding: round_to_nearest_even\n  saturation:\n  - -128\n  - 127\n  zero_scale: 1.0\ninputs:\n- name: x\n  shape:\n  - 3\n  - 8\n  dtype: bfloat16\n- name: weight\n  shape:\n  - 8\n  dtype: bfloat16\noutputs:\n- name: normalized\n  shape:\n  - 3\n  - 8\n  dtype: float32\n- name: quantized\n  shape:\n  - 3\n  - 8\n  dtype: int8\n- name: scales\n  shape:\n  - 3\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-06\n    atol: 1.0e-07\n  int8:\n    rtol: 0.0\n    atol: 0.0\nprecision_lock: X/weight are BF16; RMS reduction is FP32 with eps=1e-6. normalized\n  is rounded to FP32 before max-abs. scale=max(abs(normalized))/127 per row in FP32,\n  or exactly 1.0 for an all-zero row. quantized=saturate(RNE(normalized/scale)) with\n  zero_point=0 and INT8 output.\ntolerance_basis: Integer quantization is exact; FP32 outputs use the existing normalization\n  tolerance. Tie and zero rows make RNE and zero-scale behavior observable.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "transport_error": "TimeoutError: timed out",
+  "elapsed_seconds": 900.0044702500454,
+  "finished_at": "2026-12-25T04:22:24.693448+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "rmsnorm_quantize_int8",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "8E-7",
+    "completion": "0.0000031",
+    "input_cache_read": "5E-8"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0E-8",
+  "matrix_result": {
+    "model": "fireworks-nexus/minimax-m4",
+    "actual_model": null,
+    "provider": "fireworks-nexus",
+    "task": "rmsnorm_quantize_int8",
+    "category": "timeout",
+    "outcome_class": "error",
+    "detail": "TimeoutError: timed out",
+    "finish_reason": null,
+    "http_status": null,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 900.0044702500454,
+    "bench_elapsed_seconds": null,
+    "estimated_cost_usd": 0.0,
+    "gateway_reported_cost_usd": null,
+    "validated": null,
+    "cycles": null,
+    "instret": null,
+    "max_abs_error": null,
+    "workload": null,
+    "raw_path": "results/m3/full/raw/fireworks-nexus__minimax-m4/rmsnorm_quantize_int8/repeat_1.json",
+    "submission_path": null,
+    "bench_path": null,
+    "log_path": null,
+    "repeat": 1
+  }
+}

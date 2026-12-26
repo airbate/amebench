@@ -1,0 +1,23 @@
+COMMAND: ["docker", "run", "--rm", "-v", "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work", "-w", "/work", "amebench-riscv:latest", "bench", "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_1.c", "--task", "gemm_bf16_real_shape", "--proxy", "--json"]
+STDOUT:
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 71915,
+  "instret": 71936,
+  "iterations": 10,
+  "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_1.c",
+  "max_abs_error": 2.384185791015625e-06,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=2.38419e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[4, 7]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "gemm_bf16_real_shape",
+  "validated": true,
+  "workload": "qemu_proxy"
+}
+
+STDERR:

@@ -1,0 +1,33 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/minimax-m4",
+  "started_at": "2026-12-23T11:57:20.845094+00:00",
+  "request": {
+    "model": "fireworks-nexus/minimax-m4",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: flash_mla\nop: flash_mla\ndescription: Latent-attention shape variant with distinct value width\ninputs:\n- name: q\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 4\n  - 4\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 2\n  - 4\n  - 4\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 32768,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 502,
+  "response_text": "{\"error\":{\"code\":null,\"message\":\"Fireworks Nexus: an empty reply (the model answered nothing; try again) — cut at its length, the whole output spent on reasoning (the request's limit was 32768 tokens: raise max_tokens in the agent, or ask for less reasoning)\",\"param\":null,\"type\":\"api_error\"}}\n",
+  "transport_error": "HTTP Error 502: Bad Gateway",
+  "elapsed_seconds": 228.04205016698688,
+  "finished_at": "2026-12-23T12:01:08.888850+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "8E-7",
+    "completion": "0.0000031",
+    "input_cache_read": "5E-8"
+  },
+  "estimated_cost_usd": "0E-8",
+  "provider": "fireworks-nexus"
+}

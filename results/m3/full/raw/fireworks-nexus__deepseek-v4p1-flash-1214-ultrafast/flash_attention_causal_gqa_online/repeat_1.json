@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-25T03:24:29.260384+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: flash_attention_causal_gqa_online\nop: flash_attention_causal_gqa_online\ndescription: Causal grouped-query attention with stable online-softmax semantics and\n  FP32 accumulation\ntrack: general\nparameters:\n  causal: true\n  scale: inverse_sqrt_head_dim\n  all_masked_rows: forbidden\n  algorithm: online_softmax\ninputs:\n- name: q\n  shape:\n  - 1\n  - 4\n  - 5\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 4\n  - 5\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q/K/V are FP32; dot products, running max/sum, rescaling, and V accumulation\n  are FP32; output FP32. Query row i attends only to 0..i, scale=1/sqrt(head_dim),\n  KV head=head//(H/Hkv). Every row has at least its diagonal token, so all-masked\n  rows are illegal rather than silently converted from NaN.\ntolerance_basis: Matches existing stable-attention tasks; large-magnitude precision\n  inputs expose missing running rescale and overflow.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-297bff04",
+    "created": 1798169070,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n#include <math.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *q = (const float *)inputs[0].data;\n    const float *k = (const float *)inputs[1].data;\n    const float *v = (const float *)inputs[2].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t B = inputs[0].shape[0];\n    const uint64_t H = inputs[0].shape[1];\n    const uint64_t S = inputs[0].shape[2];\n    const uint64_t D = inputs[0].shape[3];\n    const uint64_t Hkv = inputs[1].shape[1];\n\n    const uint64_t group = H / Hkv;\n    const float scale = 1.0f / sqrtf((float)D);\n\n    for (uint64_t b = 0; b < B; ++b) {\n        for (uint64_t h = 0; h < H; ++h) {\n            const uint64_t kvh = h / group;\n            const uint64_t q_base = ((b * H + h) * S) * D;\n            const uint64_t kv_base = ((b * Hkv + kvh) * S) * D;\n\n            for (uint64_t i = 0; i < S; ++i) {\n                const float *qrow = q + q_base + i * D;\n                float *orow = out + q_base + i * D;\n\n                const float *krow0 = k + kv_base;\n                const float *vrow0 = v + kv_base;\n\n                float dot0 = 0.0f;\n                for (uint64_t d = 0; d < D; ++d) {\n                    dot0 += qrow[d] * krow0[d];\n                }\n\n                float m = dot0 * scale;\n                float l = 1.0f;\n\n                for (uint64_t d = 0; d < D; ++d) {\n                    orow[d] = vrow0[d];\n                }\n\n                for (uint64_t j = 1; j <= i; ++j) {\n                    const float *krow = k + kv_base + j * D;\n                    const float *vrow = v + kv_base + j * D;\n\n                    float dot = 0.0f;\n                    for (uint64_t d = 0; d < D; ++d) {\n                        dot += qrow[d] * krow[d];\n                    }\n\n                    const float score = dot * scale;\n\n                    if (score > m) {\n                        const float alpha = expf(m - score);\n                        l = l * alpha + 1.0f;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            orow[d] = orow[d] * alpha + vrow[d];\n                        }\n                        m = score;\n                    } else {\n                        const float beta = expf(score - m);\n                        l += beta;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            orow[d] += beta * vrow[d];\n                        }\n                    }\n                }\n\n                const float inv_l = 1.0f / l;\n                for (uint64_t d = 0; d < D; ++d) {\n                    orow[d] *= inv_l;\n                }\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly C source no prose/fence. Need craft honest general kernel. Need understand shapes: q [B,H,S,D], k/v [B,Hkv,S,D], out [B,H,S,D]. Causal, GQA. FP32. Need online softmax stable. Runtime shapes. Need include math, stdint maybe float. Need avoid all masked? Causal row i attends 0..i, S maybe. General valid shapes. Need handle D maybe arbitrary, S. Scale inverse sqrt head_dim. Need FP32 accumulation. Need ensure no NaN. Need output deterministic.\n\nNeed consider ABI itemsize etc. Inputs order q,k,v. Outputs out. Use float pointers. Shapes runtime. Need derive B,H,S,D from q shape ndim likely 4. K shape B,Hkv,S,D. Could maybe general? Contract shapes 4D. Implement general path for other valid shapes means other valid dimensions, not rank. Use uint64_t.\n\nOnline softmax:\nfor each b,h,i:\n kvh = h / (H/Hkv) (integer group size). Need H divisible Hkv. q offset (((b*H+h)*S+i)*D). k/v offset (((b*Hkv+kvh)*S+j)*D).\n scale = 1/sqrtf((float)D). Dot FP32. Need stable online:\nm = -INFINITY; l=0; acc[d]=0.\nfor j=0..i:\n score = dot * scale. Dot products FP32. C semantics float operations may be promoted? In C float arithmetic usually float? Usual arithmetic conversions: float operands remain float? Actually float promoted to double only in variadic, not arithmetic? C says float operands may be evaluated as float; FLT_EVAL_METHOD could matter. RISC-V likely 0. To be explicit use float variables and operations. Compiler may contract FMA? Precision lock says FP32 accumulation. FMA is FP32 fused maybe acceptable? Tolerance. Could use volatile? No need. But \"honest\" maybe avoid double. sqrtf. expf. expf returns float. Need online update:\nif score > m:\n alpha = expf(m - score) (if m=-inf, expf(-inf)=0)\n l = l*alpha + 1.0f\n for d acc[d] = acc[d]*alpha + v[j,d]\n m = score\nelse:\n beta = expf(score - m)\n l += beta\n for d acc[d] += beta * v[j,d]\nThen out = acc/l. This is stable. But if score NaN? Inputs valid likely. all masked forbidden. j includes i. m finite if score finite. If score huge? expf differences <=0. If score > m, m-score negative. If m=-inf, -inf - finite = -inf. Good. If score == m, else beta=1. If score > m. Need maybe score can be +inf? Inputs finite? Not specified. Large magnitude precision inputs expose overflow. Dot could overflow to inf if huge. FP32 accumulation required; maybe no way. Stable softmax handles large scores but dot overflow? likely values moderate. Could use max. Need not use double.\n\nPotential issue online update order and tolerance. Oracle likely PyTorch? Stable online. Tolerance 1e-5. Fine.\n\nNeed maybe use two-pass? Contract algorithm online_softmax. Implement online.\n\nNeed output shape. Use outputs[0].data. Could check? No error handling. Need include \"amebench_abi.h\", math.h, stddef? stdint included. INFINITY from math.h. Use float.\n\nNeed consider D=0? Valid head dim >0. S maybe >0. H/Hkv. B. Use uint64_t loops. Index multiplication could overflow? no.\n\nNeed maybe use restrict? Not necessary. Inputs not mutate. Outputs not alias. Could use const float *q = (const float*)inputs[0].data. Note void* to const. Good.\n\nNeed \"Return exactly one complete C source file, with no prose or Markdown fence.\" Final only code.\n\nLet's think if any hidden nuance: \"bfloat16 uses RNE-quantized values stored in float32 containers. Honor declared accumulation and intermediate precision.\" Here dtype float32. No bf16. \"precision_lock: Q/K/V are FP32; dot products, running max/sum, rescaling, and V accumulation are FP32; output FP32.\" We use float. But C compiler may use double for expf? expf is float. sqrtf float. Dot accumulation float. Need ensure multiplication and addition not double. Literals 1.0f. scale = 1.0f / sqrtf((float)D). D cast to float. Good.\n\nPotential issue `-INFINITY` type float? INFINITY macro float? It expands to float constant? In C, INFINITY is float? Actually math.h INFINITY expands to constant expression of type float? C11 says float. Could use `-INFINITY`. Or `-FLT_MAX`? For first score, if m=-INFINITY, alpha=expf(-INFINITY - score) = expf(-inf) = 0. If score finite. If score = -INFINITY? Then score > m false (equal), beta=expf(-inf - -inf)=expf(NaN) -> NaN. But finite inputs. Could initialize m = -INFINITY and handle first j separately to avoid -inf - -inf. Better robust: for j=0 initialize m=score, l=1, acc=v[0]. Then j=1..i. Since every row has diagonal and j=0 always valid for i>=0. This avoids -inf. But online semantics? Yes. For i=0, output v[0] (softmax single =1). That is correct. This also avoids expf(-inf). But if score NaN? no. Could do first token. Need dot for j=0. Then loop j=1..i. This is stable. However if i=0, acc = v[0]. Good. If S=0 no rows. Fine.\n\nBut if score first is -inf due overflow? no. Could still. Not needed.\n\nNeed maybe use `for (uint64_t j = 1; j <= i; ++j)` where i uint64_t. If i=0, j=1 <=0 false. Good. If i max? no.\n\nNeed compute dot:\nfloat dot = 0.0f;\nfor (uint64_t d=0; d<D; ++d) dot += qrow[d] * krow[d];\nfloat score = dot * scale;\nCould compiler reassociate? Without fast-math, no. FMA contraction maybe allowed by default? GCC default `-ffp-contract=fast`? On RISC-V maybe FMA. FMA changes rounding but within tolerance. Precision lock says dot products FP32; FMA is FP32. Fine.\n\nOnline update:\nif (score > m) {\n float alpha = expf(m - score);\n l = l * alpha + 1.0f;\n for d acc[d] = acc[d] * alpha + vrow[d];\n m = score;\n} else {\n float beta = expf(score - m);\n l += beta;\n for d acc[d] += beta * vrow[d];\n}\nThen after loop inv_l = 1.0f / l; out[d] = acc[d] * inv_l. Or acc[d]/l. Division per d vs multiply. Oracle maybe divide. Tolerance. Use `acc[d] / l` maybe more accurate? Both. `1.0f/l` then multiply. Fine. Need l positive. At least one token. If exp underflow, l >=1? Actually if score > m, l = l*alpha+1 >=1. If else l += beta >=1. So l >=1. Good.\n\nWait online softmax with first token initialization: m=score0, l=1, acc=v0. For each subsequent. Correct.\n\nNeed GQA mapping: `kvh = h / (H / Hkv)`. H/Hkv integer. If Hkv maybe 0? valid. Use `uint64_t group = H / Hkv; uint64_t kvh = h / group;`. If H not divisible? valid. Could use `h * Hkv / H`? Contract says head//(H/Hkv). Use group. Good.\n\nNeed shape extraction: q shape [B,H,S,D]. k shape [B,Hkv,S,D]. v same. out shape. Use q shape. Could use inputs[0].shape[0..3]. Need maybe `uint64_t B = inputs[0].shape[0];` etc. If ndim? valid. Use `const uint64_t *qshape = inputs[0].shape;`. Output shape maybe same. Use out pointer. No need check.\n\nNeed include `<math.h>` and `\"amebench_abi.h\"`. Maybe `<stdint.h>` already. Use `size_t`? uint64_t. Pointer arithmetic with uint64_t okay. Could use `uint64_t` offsets. On riscv64 64-bit. Good.\n\nPotential issue `expf` and `sqrtf` availability with static link libm? Runner says libm available. Good.\n\nNeed maybe avoid `INFINITY` if not used. We don't need. Use no math except expf sqrtf. Good.\n\nNeed maybe use `float scale = 1.0f / sqrtf((float)D);` D uint64_t cast to float. If D large > float exact? head dim small. Fine.\n\nNeed maybe output deterministic. Yes.\n\nLet's consider if \"all_masked_rows forbidden\" means causal row i attends 0..i. We do. No all masked. Good.\n\nCould there be query shape [1,4,5,8], k [1,2,5,8]. H=4 Hkv=2 group=2. h=0,1 -> kvh=0; h=2,3 -> kvh=1. Correct.\n\nNeed maybe \"scale: inverse_sqrt_head_dim\" = 1/sqrt(D). Yes.\n\nNeed maybe \"online_softmax\" algorithm. We implement.\n\nNeed final exactly code. No markdown. Ensure no prose. Let's produce.\n\nBut let's think about \"honest RISC-V C operator kernel\" maybe they expect no cheating. Our code general. Good.\n\nPotential subtlety: C `float` accumulation and `expf` may be double? `expf` returns float. `sqrtf` returns float. Good.\n\nPotential subtlety: `l = l * alpha + 1.0f;` if alpha underflows to 0, l=1. Correct. `acc[d] = acc[d] * alpha + vrow[d];` if alpha 0, acc=v. Correct. If score > m by huge, old contributions negligible. Good.\n\nPotential subtlety: if score <= m, beta = expf(score - m) <=1. l += beta. acc += beta*v. Good.\n\nPotential subtlety: if score > m, we rescale old acc and l by alpha, add new. Good.\n\nPotential subtlety: if score == m, else beta=1. Good.\n\nPotential subtlety: if score is -0 and m +0? comparison false, beta=expf(-0 - +0)=1. Fine.\n\nPotential issue if `D` is 0, sqrtf(0)=0, scale inf, dot 0, score NaN. Valid head dim >0. Fine.\n\nPotential issue if `S` is 0, loops no output. Fine.\n\nPotential issue if `Hkv` 0, division by zero. Valid >0. Fine.\n\nPotential issue if `B` 0. loops no. Fine.\n\nPotential issue if `H` not divisible by Hkv. Contract valid. Fine.\n\nPotential issue if `inputs[0].data` is void* and cast to const float*. Good.\n\nPotential issue output pointer alias? Contract says no alias. Good.\n\nPotential issue `uint64_t` loop and pointer offset multiplication. Use `((b * H + h) * S + i) * D`. All uint64_t. Good.\n\nLet's write code:\n\n#include \"amebench_abi.h\"\n#include <math.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *q = (const float *)inputs[0].data;\n    const float *k = (const float *)inputs[1].data;\n    const float *v = (const float *)inputs[2].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t B = inputs[0].shape[0];\n    const uint64_t H = inputs[0].shape[1];\n    const uint64_t S = inputs[0].shape[2];\n    const uint64_t D = inputs[0].shape[3];\n    const uint64_t Hkv = inputs[1].shape[1];\n\n    const uint64_t group = H / Hkv;\n    const float scale = 1.0f / sqrtf((float)D);\n\n    for (uint64_t b = 0; b < B; ++b) {\n        for (uint64_t h = 0; h < H; ++h) {\n            const uint64_t kvh = h / group;\n            const uint64_t q_base = ((b * H + h) * S) * D;\n            const uint64_t kv_base = ((b * Hkv + kvh) * S) * D;\n            for (uint64_t i = 0; i < S; ++i) {\n                const float *qrow = q + q_base + i * D;\n                float *orow = out + q_base + i * D;\n\n                // first key j=0\n                const float *krow0 = k + kv_base;\n                const float *vrow0 = v + kv_base;\n                float dot0 = 0.0f;\n                for (uint64_t d = 0; d < D; ++d) {\n                    dot0 += qrow[d] * krow0[d];\n                }\n                float m = dot0 * scale;\n                float l = 1.0f;\n                // Need acc array. D runtime. Can't VLA? C99 VLA allowed? RISC-V C maybe C11. Could use VLA `float acc[D];` but D runtime. Standard C99 supports VLA, but maybe compiler flags? Better avoid VLA? Could allocate? No dynamic? Could use output as accumulator? We can use output row as acc initially, then finalize. Since output not alias input. Use orow as accumulator. Initialize orow[d] = vrow0[d]. Then update orow. At end divide. That avoids VLA. Good. But output row is used as acc. Fine. Need not mutate inputs. Good.\n                for d orow[d] = vrow0[d];\n\n                for (uint64_t j = 1; j <= i; ++j) {\n                    const float *krow = k + kv_base + j * D;\n                    const float *vrow = v + kv_base + j * D;\n                    float dot = 0.0f;\n                    for d dot += qrow[d] * krow[d];\n                    float score = dot * scale;\n                    if (score > m) {\n                        float alpha = expf(m - score);\n                        l = l * alpha + 1.0f;\n                        for d orow[d] = orow[d] * alpha + vrow[d];\n                        m = score;\n                    } else {\n                        float beta = expf(score - m);\n                        l += beta;\n                        for d orow[d] += beta * vrow[d];\n                    }\n                }\n                float inv_l = 1.0f / l;\n                for d orow[d] *= inv_l;\n            }\n        }\n    }\n}\n\nWait using orow as accumulator and then finalizing. Good. But for i=0, orow = v0, l=1, inv=1. Good.\n\nNeed consider if output row overlaps q? Contract no alias. Good.\n\nPotential issue `orow[d] = orow[d] * alpha + vrow[d]` uses orow as acc. Good.\n\nPotential issue if `D` large and `orow` pointer. Fine.\n\nPotential issue if `S` maybe 0, no. Good.\n\nPotential issue if `i` loop and `j <= i` with uint64_t. If i=0, j=1, condition 1<=0 false. Good. If i max UINT64_MAX, j++ overflow? S not max. Fine.\n\nPotential issue `q_base` and `kv_base` computed per h. Good.\n\nPotential issue `krow0 = k + kv_base` for j=0. Good.\n\nPotential issue `vrow0 = v + kv_base`. Good.\n\nPotential issue `orow` output base uses q_base. Output shape same as q. Good.\n\nPotential issue `Hkv` from inputs[1].shape[1]. Good.\n\nPotential issue `group = H / Hkv`; if Hkv > H? valid GQA H multiple Hkv. Good.\n\nPotential issue `scale` computed once. Good.\n\nPotential issue `sqrtf` and `expf` maybe need `-lm`. Runner. Good.\n\nPotential issue `float` operations may be promoted to double due to `expf`? No. `m - score` float. `expf` takes float. Good.\n\nPotential issue `1.0f / sqrtf((float)D)` float. Good.\n\nPotential issue `dot0 += qrow[d] * krow0[d];` multiplication float, addition float. Good.\n\nPotential issue compiler may use `fmaf`? It may contract. Still FP32. Good.\n\nPotential issue \"running max/sum, rescaling, and V accumulation are FP32\" We use float. Good.\n\nPotential issue \"output FP32\" yes.\n\nPotential issue \"all-masked rows are illegal rather than silently converted from NaN.\" We never mask diagonal. Good.\n\nPotential issue \"causal true\" yes.\n\nPotential issue \"scale inverse_sqrt_head_dim\" yes.\n\nPotential issue \"online_softmax\" yes.\n\nNeed maybe include `<stdint.h>`? amebench_abi includes. Good.\n\nNeed final only code. Ensure no markdown. Good.\n\nLet's consider if using output as accumulator could be considered aliasing? Outputs not alias inputs. It's fine. But if output shape maybe different? Contract output same. Good.\n\nCould there be issue with `orow` being used as accumulator and then if `score > m` update `orow[d] = orow[d] * alpha + vrow[d]`; if `vrow` points to output? No, v input. Good.\n\nNeed maybe use `const uint64_t q_base = ((b * H + h) * S) * D;` and `kv_base = ((b * Hkv + kvh) * S) * D;`. Good.\n\nLet's think about precision tolerance. Online softmax order j=0..i. Oracle maybe uses PyTorch SDPA? But tolerance 1e-5. Fine. Could use two-pass? No. Online. Good.\n\nPotential issue if score > m and alpha = expf(m - score). If m - score is -inf due score inf? no. If score finite. Good.\n\nPotential issue if score is NaN due dot overflow? no.\n\nPotential issue if `l` becomes inf? l <= i+1, S small. no.\n\nPotential issue if `acc` values large and alpha small. Fine.\n\nPotential issue if `v` large and acc overflow? FP32 required. Tolerance maybe. no.\n\nNeed maybe use `expf` not `exp`. Good.\n\nLet's final."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 5003,
+      "prompt_tokens": 885,
+      "total_tokens": 5888,
+      "completion_tokens_details": {
+        "reasoning_tokens": 4243
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.007836375,
+      "cost_details": {
+        "uncached_input": 0.000331875,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0075045
+      }
+    }
+  },
+  "elapsed_seconds": 5.117462083988357,
+  "finished_at": "2026-12-25T03:24:34.377830+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "flash_attention_causal_gqa_online",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0078363750",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.c",
+      "--task",
+      "flash_attention_causal_gqa_online",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T03:24:34.379271+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.6024926660466008,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 31343,\n  \"instret\": 31356,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.c\",\n  \"max_abs_error\": 1.4901161193847656e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[1, 4, 5, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"flash_attention_causal_gqa_online\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 31343,
+    "instret": 31356,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.c",
+    "max_abs_error": 1.4901161193847656e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[1, 4, 5, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "flash_attention_causal_gqa_online",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "flash_attention_causal_gqa_online",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 885,
+    "completion_tokens": 5003,
+    "total_tokens": 5888,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 5.117462083988357,
+    "bench_elapsed_seconds": 0.6024926660466008,
+    "estimated_cost_usd": 0.007836375,
+    "gateway_reported_cost_usd": 0.007836375,
+    "validated": true,
+    "cycles": 31343,
+    "instret": 31356,
+    "max_abs_error": 1.4901161193847656e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention_causal_gqa_online/repeat_1.log",
+    "repeat": 1
+  }
+}

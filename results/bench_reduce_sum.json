@@ -1,0 +1,18 @@
+{
+  "baseline": "/work/examples/riscv/reduce_sum_scalar.c",
+  "baseline_cycles": 338,
+  "baseline_instret": 346,
+  "case": 0,
+  "cycles": 338,
+  "instret": 346,
+  "iterations": 10,
+  "kernel": "/work/examples/riscv/reduce_sum_rvv.c",
+  "max_abs_error": 2.384185791015625e-07,
+  "notes": "Output matched the CPU oracle on hidden case 0 (max_abs_error=2.38419e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[3]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": 1.0,
+  "task": "reduce_sum",
+  "validated": true
+}

@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-25T03:25:31.921911+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: gemm_bf16_real_shape\nop: gemm_bf16_real_shape\ndescription: General BF16 GEMM with FP32 accumulation and non-tile-multiple K/N tails,\n  targeting the Qwen3 FFN-up shape\ntrack: general\ninputs:\n- name: a\n  shape:\n  - 4\n  - 130\n  dtype: bfloat16\n- name: b\n  shape:\n  - 130\n  - 7\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 4\n  - 7\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: 'A/B are BF16 stored as RNE-rounded FP32 containers; every K product\n  accumulates in FP32 and output is FP32. No fixed-shape specialization: arbitrary\n  M/K/N and K/N tails are part of the general track.'\ntolerance_basis: Identical numerical contract to gemm_bf16; larger K and tails stress\n  reduction and loop bounds without loosening tolerance.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-f397753a",
+    "created": 1798169132,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *a = (const float *)inputs[0].data;\n    const float *b = (const float *)inputs[1].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t M = inputs[0].shape[0];\n    const uint64_t K = inputs[0].shape[1];\n    const uint64_t N = inputs[1].shape[1];\n\n    for (uint64_t i = 0; i < M; ++i) {\n        float *out_row = out + i * N;\n        for (uint64_t j = 0; j < N; ++j) {\n            out_row[j] = 0.0f;\n        }\n\n        const float *a_row = a + i * K;\n        for (uint64_t k = 0; k < K; ++k) {\n            const float av = a_row[k];\n            const float *b_row = b + k * N;\n            for (uint64_t j = 0; j < N; ++j) {\n                out_row[j] += av * b_row[j];\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly C source no prose/fence. Need craft honest general BF16 GEMM FP32 accumulation. Need understand ABI: inputs a,b float containers? bfloat16 represented quantized values in float32 containers. itemsize likely 4? Header says bfloat16 represented by quantized values in float32 containers. So data float*. Need output float*. Shapes runtime. Need general M,K,N. Need ensure BF16 RNE? Inputs already quantized. Contract says A/B BF16 stored as RNE-rounded FP32 containers; every K product accumulates FP32. We just multiply float values. Need maybe honor BF16 product? \"every K product accumulates in FP32\" likely product of BF16 values in FP32. Since containers are exact BF16 values in float, float multiply gives exact? BF16 mantissa 8 bits, product 16 bits fits FP32 24 bits exact. Accumulate FP32. Need avoid compiler reassociation? C scalar. Could use volatile? Need deterministic. Tolerance tight rtol 1e-5 atol 1e-6. FP32 accumulation order matters but oracle likely sequential? Need infer. \"identical numerical contract to gemm_bf16; larger K and tails stress reduction and loop bounds without loosening tolerance.\" Need implement straightforward i,k,j or i,j,k. Oracle likely Python? BF16 quantized FP32 containers, every K product accumulates FP32. Could be numpy? Need tolerance enough. K=130, values maybe random. Sequential accumulation in FP32. Need ensure no FMA? FMA changes rounding vs separate multiply+add. Contract says every K product accumulates in FP32. Could use fmaf? Oracle maybe torch matmul? Hmm.\n\nNeed write robust general kernel. Need consider shapes: inputs[0] a shape M,K; inputs[1] b shape K,N; outputs[0] out M,N. Use uint64_t. Data pointers float. Need maybe itemsize? bfloat16 represented float32 containers, so cast float*. Output float*. Need no alias. Need handle zero dims. Need maybe shape null? Valid shapes. Need include amebench_abi.h, maybe stddef/stdint. Export void amebench_kernel.\n\nNeed decide loop order. For each m,n sum over k. This is natural. Use float sum = 0.0f; for k sum += a[m*K+k] * b[k*N+n]; out[m*N+n]=sum. This is general. But performance? Task track general, scalar acceptable. Could optimize with loop order i,k,j to reuse a and b, but accumulation order per output still k sequential if j inner? For each i, initialize out row to 0, then for k, for j out[j] += a_ik * b_kj. This accumulates k sequential per output, same order. Better cache. But output is float and we can write directly. Need ensure no alias? Outputs not alias inputs. We can initialize output row to 0 then accumulate. This is general and efficient. However if M/K/N arbitrary, row stride N. For each i, zero out row, then k loop, j loop. This accumulates each output in k order. Good. But if N huge, okay. If K=0, output zeros. If M=0/N=0 no loops. Need maybe use size_t for indexing to avoid overflow? uint64_t. Use size_t? On riscv64 64-bit. Use uint64_t. Pointer arithmetic with uint64_t okay. Need maybe shape values. Use const float *a = (const float*)inputs[0].data; etc. Output float *out = (float*)outputs[0].data. Need maybe inputs[0].shape[0], [1].shape[0], [1].shape[1]. M = inputs[0].shape[0]; K = inputs[0].shape[1]; N = inputs[1].shape[1]. Could also use inputs[1].shape[0] for K? Use K from a shape[1], N from b shape[1]. General valid shapes. Maybe if ndim? assume 2D. Could use size? no.\n\nNeed \"honest\" maybe no hardcode. Could include comments? Source file can have comments. Return exactly one complete C source file. No prose. Need maybe use `#include \"amebench_abi.h\"` and `<stdint.h>`. Header already includes stdint. Need no main.\n\nPotential issue: bfloat16 stored as float32 containers but itemsize maybe 4. Casting to float* correct. If itemsize 2? Header says represented by quantized values in float32 containers, so 4. Good.\n\nNeed consider precision: C compiler may contract multiply-add into FMA under -ffp-contract=fast? On RISC-V, GCC default `-ffp-contract=fast`? For C, GCC default is fast? Actually GCC default `-ffp-contract=fast` for non-ISO? It may generate fmadd. Contract says every K product accumulates in FP32. FMA computes product+add with single rounding, not separate product rounding. But product of BF16 values exact in FP32, so FMA vs separate multiply+add: product exact, so FMA result same as separate? Since product exact in FP32 (BF16 mantissa 8 bits each -> product 16 bits, exponent range okay), multiplication rounding is exact. Then FMA rounds sum once, same as separate add after exact product. So no difference. Good. If inputs are quantized BF16 exact. So fine. Accumulation order sequential. Could compiler reassociate? Without -ffast-math, no. Good.\n\nNeed maybe use `float` sum. Output FP32. Good.\n\nCould implement blocked? Not needed. But maybe performance? The task is benchmark; scalar acceptable. But maybe need RVV? \"Scalar C is acceptable; RVV intrinsics optional.\" So simple.\n\nNeed ensure no mutation inputs. We only read. Outputs deterministic. Input-dependent. Good.\n\nNeed maybe handle `M`, `K`, `N` as `uint64_t`; loops. Use `uint64_t i,k,j`. Pointer indexing `a[i*K + k]`, `b[k*N + j]`, `out[i*N + j]`. Multiplication uint64_t. Fine.\n\nPotential issue if N=0, out row zero loop no. If K=0, zero output. If M=0 no. If K from a shape[1] and b shape[0] maybe mismatch? Valid shapes. Could use K = inputs[0].shape[1]; N = inputs[1].shape[1]. Good.\n\nNeed maybe use `const uint64_t M = inputs[0].shape[0];` etc. If shape pointer null? no.\n\nNeed maybe include `stddef.h`? Not needed. `uint64_t` from header. Use `float`. Good.\n\nLet's craft final exactly source. No markdown. Need maybe comments. Ensure no prose."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1761,
+      "prompt_tokens": 768,
+      "total_tokens": 2529,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1480
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0029295,
+      "cost_details": {
+        "uncached_input": 0.000288,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0026414999999999998
+      }
+    }
+  },
+  "elapsed_seconds": 2.9489355420228094,
+  "finished_at": "2026-12-25T03:25:34.870849+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "gemm_bf16_real_shape",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0029295000",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.c",
+      "--task",
+      "gemm_bf16_real_shape",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T03:25:34.872722+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.5387193749775179,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 153769,\n  \"instret\": 153782,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.c\",\n  \"max_abs_error\": 2.384185791015625e-06,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=2.38419e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[4, 7]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"gemm_bf16_real_shape\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 153769,
+    "instret": 153782,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.c",
+    "max_abs_error": 2.384185791015625e-06,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=2.38419e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[4, 7]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "gemm_bf16_real_shape",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "gemm_bf16_real_shape",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 768,
+    "completion_tokens": 1761,
+    "total_tokens": 2529,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 2.9489355420228094,
+    "bench_elapsed_seconds": 0.5387193749775179,
+    "estimated_cost_usd": 0.0029295,
+    "gateway_reported_cost_usd": 0.0029295,
+    "validated": true,
+    "cycles": 153769,
+    "instret": 153782,
+    "max_abs_error": 2.384185791015625e-06,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16_real_shape/repeat_1.log",
+    "repeat": 1
+  }
+}

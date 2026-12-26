@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:58:19.854820+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: moe_dispatch_grouped_swiglu\nop: moe_dispatch_grouped_swiglu\ndescription: Irregular token-to-expert dispatch, per-expert SwiGLU MLP, and weighted\n  scatter accumulation\ntrack: general\ninputs:\n- name: x\n  shape:\n  - 3\n  - 4\n  dtype: bfloat16\n- name: expert_indices\n  shape:\n  - 3\n  - 2\n  dtype: int32\n- name: expert_weights\n  shape:\n  - 3\n  - 2\n  dtype: float32\n- name: gate\n  shape:\n  - 4\n  - 4\n  - 3\n  dtype: bfloat16\n- name: up\n  shape:\n  - 4\n  - 4\n  - 3\n  dtype: bfloat16\n- name: down\n  shape:\n  - 4\n  - 3\n  - 4\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 3\n  - 4\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: X and all expert matrices are BF16; route weights are FP32. Each selected\n  expert computes gate/up FP32 GEMM, FP32 SiLU/mul, then down FP32 GEMM. Multiply\n  once by its route weight and accumulate into the original token in FP32; output\n  FP32. Expert zero is intentionally empty in designated cases.\ntolerance_basis: Composed GEMM tolerance follows C1; scatter order is fixed token\n  then route for deterministic FP32 accumulation.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-34dea379",
+    "created": 1798167500,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\n#include <math.h>\n#include <stddef.h>\n#include <stdlib.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *x = (const float *)inputs[0].data;\n    const int32_t *expert_indices = (const int32_t *)inputs[1].data;\n    const float *expert_weights = (const float *)inputs[2].data;\n    const float *gate = (const float *)inputs[3].data;\n    const float *up = (const float *)inputs[4].data;\n    const float *down = (const float *)inputs[5].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t tokens = inputs[0].shape[0];\n    const uint64_t input_dim = inputs[0].shape[1];\n    const uint64_t routes = inputs[1].shape[1];\n    const uint64_t experts = inputs[3].shape[0];\n    const uint64_t hidden_dim = inputs[3].shape[2];\n    const uint64_t output_dim = inputs[5].shape[2];\n\n    for (uint64_t i = 0; i < tokens * output_dim; ++i) {\n        out[i] = 0.0f;\n    }\n\n    if (hidden_dim == 0 || output_dim == 0) {\n        return;\n    }\n\n    float *activation = (float *)malloc((size_t)hidden_dim * sizeof(float));\n    if (activation == NULL) {\n        return;\n    }\n\n    for (uint64_t token = 0; token < tokens; ++token) {\n        const float *token_x = x + token * input_dim;\n\n        for (uint64_t route = 0; route < routes; ++route) {\n            const uint64_t route_index = token * routes + route;\n            const int32_t expert_index = expert_indices[route_index];\n\n            if (expert_index < 0 || (uint64_t)expert_index >= experts) {\n                continue;\n            }\n\n            const uint64_t expert = (uint64_t)expert_index;\n            const float *expert_gate = gate + expert * input_dim * hidden_dim;\n            const float *expert_up = up + expert * input_dim * hidden_dim;\n            const float *expert_down = down + expert * hidden_dim * output_dim;\n\n            for (uint64_t h = 0; h < hidden_dim; ++h) {\n                float gate_sum = 0.0f;\n                float up_sum = 0.0f;\n\n                for (uint64_t d = 0; d < input_dim; ++d) {\n                    const float value = token_x[d];\n                    gate_sum += value * expert_gate[d * hidden_dim + h];\n                    up_sum += value * expert_up[d * hidden_dim + h];\n                }\n\n                const float silu = gate_sum / (1.0f + expf(-gate_sum));\n                activation[h] = silu * up_sum;\n            }\n\n            const float route_weight = expert_weights[route_index];\n            float *token_out = out + token * output_dim;\n\n            for (uint64_t o = 0; o < output_dim; ++o) {\n                float down_sum = 0.0f;\n\n                for (uint64_t h = 0; h < hidden_dim; ++h) {\n                    down_sum += activation[h] * expert_down[h * output_dim + o];\n                }\n\n                token_out[o] += route_weight * down_sum;\n            }\n        }\n    }\n\n    free(activation);\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should understand op shapes general. Should implement dispatch grouped SwiGLU. Inputs x [T,D] bf16 float containers, expert_indices [T,K] int32, weights [T,K] fp32, gate [E,D,H]? Public gate [4,4,3], up same, down [4,3,4]. E=4 D=4 H=3. For each token route e, compute gate/up: for h sum_d x[t,d]*gate[e,d,h], up similarly. silu(g)=g/(1+exp(-g)); a=silu(g)*u. down output o sum_h a[h]*down[e,h,o]. Multiply route weight once and accumulate out[t,o] token then route. Should have zero output. General valid shapes runtime. Should have precision exact FP32 operations. BF16 values stored float. Use float accumulation. C compiler may contract FMA? Tolerance 1e-5 etc fine. expf. Should avoid invalid expert? Valid shapes presumably indices valid. Could skip negative? General robust. Should have no hardcode. Include header, math, stddef maybe. Export function. Could optimize grouped? Name grouped but semantics straightforward. Honest kernel. Should consider accumulation order and exact tolerance. Output initialized zero. For each t then k, compute. Allocate intermediate arrays? Variable length arrays based H runtime potentially stack. Could malloc, but standard library. Could compute gate/up per h and store activation. Should have H dynamic. Could allocate float *act = malloc(H*sizeof(float)) once. If H zero handle. Or compute down requires all activations; can allocate. Could avoid allocation by for each output recompute activation, bad. malloc okay. If allocation failure? Cannot return wrong? Could use VLA, general H maybe large stack risk. malloc and if null return leaves output zero, not ideal but acceptable? Better use malloc and process. Could allocate gate/up? Compute g,u then act. For each route. Use float sum = 0.0f; sum += x*g. C float expressions: float mult and add, but compiler may use FMA changing rounding. tolerances okay. expf returns float. SiLU stable? g * (1/(1+expf(-g))). For large negative exp overflow -> inf, result 0 fine. Large positive exp(-g) 0. Could use 1.0f. Down sum. route weight multiplication once: y=down_sum; out += w*y. Ensure not weighting activations. Output FP32.\n\nPotential expert zero empty no issue.\n\nShould use shapes not public. inputs indices: 0 x,1 idx,2 weights,3 gate,4 up,5 down. outputs 0. Shapes: T=x.shape[0], D=x.shape[1], K=idx.shape[1], E=gate.shape[0], H=gate.shape[2], O=down.shape[2] (should D). out shape [T,D]. Use uint64_t. Index calculations size_t or uint64_t. Data pointers. x itemsize 4. idx int32_t. Output contiguous.\n\nCould group by expert to improve but scatter order fixed token then route, so direct loops exactly. \"grouped\" just name. General path. Should check expert_indices maybe duplicate same expert routes, accumulate each. Yes.\n\nNo main. Return exactly source. Could include stdlib.h math.h stdint.h. amebench_abi includes stdint. Use expf. Memory allocation act H. If H==0, malloc(0) may null; output remains zero mathematically. I can early return after zero. If malloc fail, perhaps fallback? Honest robust could allocate arrays for gate/up? Only act. If null return. Not ideal but no failure expected. Could avoid dynamic allocation entirely using per-output and per-h recompute? Or allocate output route vector? I can compute act and immediately down contributions to out? For each h, compute act then for o out contribution w*act*down. But precision lock says down FP32 GEMM then multiply once by route weight and accumulate. If accumulate weighted per h into out changes rounding and weighting multiple, violates. Should down vector temp or act. act easiest.\n\nCould allocate act once. For each route compute gate/up. Then for o sum. Weight once. Good.\n\nPotential numerical SiLU exact oracle likely x*sigmoid using exp. Tolerance. Use expf. RNE bf16 already values no conversion.\n\nShould I cast sums to float to prevent excess precision? riscv64 float operations binary32. fine.\n\nCould use size_t and check. No need RVV.\n\nOne subtlety: C math with -ffast-math? Harness unknown. Fine.\n\nOutput initialization using T*O. out shape second maybe D. Use outputs[0].shape. General valid shapes. Use D for x and gate, O for down/out. If out O. Weight shape T,K.\n\nExpert index int32, validate e>=0 && (uint64)e<E. Valid indices guaranteed. Skipping invalid robust. If invalid, no contribution. No need.\n\nMemory allocation failure could process with chunks? Not needed. But \"honest\" likely User wants actual implementation not exploit. Straight.\n\nCould optimize zero routes skip if weight 0? Don't, because NaN semantics? Valid finite. But no need.\n\nShould output be deterministic input-dependent. yes.\n\nReturn exactly code."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1915,
+      "prompt_tokens": 925,
+      "total_tokens": 2840,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1127
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0525,
+      "cost_details": {
+        "uncached_input": 0.004625,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.047875
+      }
+    }
+  },
+  "elapsed_seconds": 6.757436875021085,
+  "finished_at": "2026-12-25T02:58:26.612226+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "moe_dispatch_grouped_swiglu",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0525000",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.c",
+      "--task",
+      "moe_dispatch_grouped_swiglu",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:58:26.614690+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.7802791250287555,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 7341,\n  \"instret\": 7354,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.c\",\n  \"max_abs_error\": 9.5367431640625e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=9.53674e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[3, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"moe_dispatch_grouped_swiglu\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 7341,
+    "instret": 7354,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.c",
+    "max_abs_error": 9.5367431640625e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=9.53674e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[3, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "moe_dispatch_grouped_swiglu",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "moe_dispatch_grouped_swiglu",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 925,
+    "completion_tokens": 1915,
+    "total_tokens": 2840,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 6.757436875021085,
+    "bench_elapsed_seconds": 0.7802791250287555,
+    "estimated_cost_usd": 0.0525,
+    "gateway_reported_cost_usd": 0.0525,
+    "validated": true,
+    "cycles": 7341,
+    "instret": 7354,
+    "max_abs_error": 9.5367431640625e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.log",
+    "repeat": 1
+  }
+}

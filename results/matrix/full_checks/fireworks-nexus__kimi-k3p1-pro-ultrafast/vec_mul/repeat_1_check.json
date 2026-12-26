@@ -1,0 +1,143 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            3,
+            12
+          ],
+          "atol": 0.02,
+          "case": 0,
+          "expected_dtype": "<class 'numpy.float32'>",
+          "expected_shape": [
+            3,
+            12
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 0.02,
+          "seed": 3101
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            5,
+            4
+          ],
+          "atol": 0.02,
+          "case": 1,
+          "expected_dtype": "<class 'numpy.float32'>",
+          "expected_shape": [
+            5,
+            4
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 0.02,
+          "seed": 3102
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            16
+          ],
+          "atol": 0.02,
+          "case": 2,
+          "expected_dtype": "<class 'numpy.float32'>",
+          "expected_shape": [
+            2,
+            16
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 0.02,
+          "seed": 3103
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            6,
+            6
+          ],
+          "atol": 0.02,
+          "case": 3,
+          "expected_dtype": "<class 'numpy.float32'>",
+          "expected_shape": [
+            6,
+            6
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 0.02,
+          "seed": 3104
+        }
+      ],
+      "message": "4 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 4 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 3101
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 3102
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 3103
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 3104
+        }
+      ]
+    },
+    "precision_lock": {
+      "actual_dtype": "float32",
+      "actual_shape": [
+        3,
+        8
+      ],
+      "atol": 1e-07,
+      "expected_dtype": "<class 'numpy.float32'>",
+      "expected_shape": [
+        3,
+        8
+      ],
+      "max_abs_error": 0.0,
+      "message": "precision-sensitive input matched",
+      "nonfinite_elements": 0,
+      "rtol": 1e-06
+    }
+  },
+  "kernel": "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/vec_mul/repeat_1.py",
+  "source": {
+    "agent": "eval_matrix_w8",
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+  },
+  "task": "vec_mul",
+  "verdict": "pass"
+}

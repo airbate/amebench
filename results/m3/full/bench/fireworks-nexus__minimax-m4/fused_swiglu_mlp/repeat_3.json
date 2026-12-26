@@ -1,0 +1,23 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 34117,
+  "instret": 34125,
+  "iterations": 10,
+  "kernel": "/work/results/m3/full/submissions/fireworks-nexus__minimax-m4/fused_swiglu_mlp/repeat_3.c",
+  "max_abs_error": 3.814697265625e-06,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=3.8147e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+  "output_shape": "[2, 16]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "fused_swiglu_mlp",
+  "validated": true,
+  "workload": "qemu_proxy",
+  "source": {
+    "agent": "eval_matrix_m3",
+    "model": "fireworks-nexus/minimax-m4"
+  }
+}

@@ -1,0 +1,480 @@
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_add / repeat 1
+  pass (1.32s); calls=1/240 errors=0 estimated_cost=$0.009465
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_add / repeat 2
+  pass (1.39s); calls=2/240 errors=0 estimated_cost=$0.016986
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_add / repeat 3
+  pass (1.22s); calls=3/240 errors=0 estimated_cost=$0.024507
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / sigmoid / repeat 1
+  pass (3.07s); calls=4/240 errors=0 estimated_cost=$0.051767
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / sigmoid / repeat 2
+  pass (2.86s); calls=5/240 errors=0 estimated_cost=$0.0771325
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / sigmoid / repeat 3
+  pass (2.93s); calls=6/240 errors=0 estimated_cost=$0.1024980
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / silu / repeat 1
+  pass (3.02s); calls=7/240 errors=0 estimated_cost=$0.1263280
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / silu / repeat 2
+  pass (2.78s); calls=8/240 errors=0 estimated_cost=$0.1482680
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / silu / repeat 3
+  pass (2.81s); calls=9/240 errors=0 estimated_cost=$0.1702080
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / softmax / repeat 1
+  pass (3.41s); calls=10/240 errors=0 estimated_cost=$0.1992230
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / softmax / repeat 2
+  pass (3.18s); calls=11/240 errors=0 estimated_cost=$0.2263165
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / softmax / repeat 3
+  pass (3.21s); calls=12/240 errors=0 estimated_cost=$0.2534100
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rms_norm / repeat 1
+  pass (4.23s); calls=13/240 errors=0 estimated_cost=$0.2702940
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rms_norm / repeat 2
+  pass (4.62s); calls=14/240 errors=0 estimated_cost=$0.2871780
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rms_norm / repeat 3
+  pass (4.51s); calls=15/240 errors=0 estimated_cost=$0.3029620
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / matmul_bf16 / repeat 1
+  pass (2.67s); calls=16/240 errors=0 estimated_cost=$0.3264470
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / matmul_bf16 / repeat 2
+  pass (2.51s); calls=17/240 errors=0 estimated_cost=$0.3477900
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / matmul_bf16 / repeat 3
+  pass (2.57s); calls=18/240 errors=0 estimated_cost=$0.3691330
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / group_gemm / repeat 1
+  pass (3.45s); calls=19/240 errors=0 estimated_cost=$0.3974180
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / group_gemm / repeat 2
+  pass (2.90s); calls=20/240 errors=0 estimated_cost=$0.4236285
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / group_gemm / repeat 3
+  pass (2.96s); calls=21/240 errors=0 estimated_cost=$0.4498390
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rope / repeat 1
+  pass (4.19s); calls=22/240 errors=0 estimated_cost=$0.4924290
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rope / repeat 2
+  pass (4.36s); calls=23/240 errors=0 estimated_cost=$0.5328050
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rope / repeat 3
+  pass (4.00s); calls=24/240 errors=0 estimated_cost=$0.5731810
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention / repeat 1
+  pass (9.76s); calls=25/240 errors=0 estimated_cost=$0.6671960
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention / repeat 2
+  pass (9.69s); calls=26/240 errors=0 estimated_cost=$0.7588845
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention / repeat 3
+  pass (9.51s); calls=27/240 errors=0 estimated_cost=$0.8505730
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_mla / repeat 1
+  pass (3.30s); calls=28/240 errors=0 estimated_cost=$0.8782780
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_mla / repeat 2
+  pass (3.14s); calls=29/240 errors=0 estimated_cost=$0.9036655
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_mla / repeat 3
+  pass (3.19s); calls=30/240 errors=0 estimated_cost=$0.9290530
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / top_k / repeat 1
+  pass (3.09s); calls=31/240 errors=0 estimated_cost=$0.9559730
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / top_k / repeat 2
+  pass (2.94s); calls=32/240 errors=0 estimated_cost=$0.9809445
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / top_k / repeat 3
+  pass (2.88s); calls=33/240 errors=0 estimated_cost=$1.0059160
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_mul / repeat 1
+  pass (4.23s); calls=34/240 errors=0 estimated_cost=$1.0470710
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_mul / repeat 2
+  pass (4.12s); calls=35/240 errors=0 estimated_cost=$1.0862235
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_mul / repeat 3
+  pass (4.05s); calls=36/240 errors=0 estimated_cost=$1.1253760
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemv_bf16 / repeat 1
+  pass (2.58s); calls=37/240 errors=0 estimated_cost=$1.1469910
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemv_bf16 / repeat 2
+  pass (2.59s); calls=38/240 errors=0 estimated_cost=$1.1686060
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemv_bf16 / repeat 3
+  pass (2.36s); calls=39/240 errors=0 estimated_cost=$1.1880745
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16 / repeat 1
+  pass (2.90s); calls=40/240 errors=0 estimated_cost=$1.2115180
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16 / repeat 2
+  pass (3.84s); calls=41/240 errors=0 estimated_cost=$1.2349615
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16 / repeat 3
+  pass (2.86s); calls=42/240 errors=0 estimated_cost=$1.2584050
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mlp_gate_up_silu / repeat 1
+  pass (4.35s); calls=43/240 errors=0 estimated_cost=$1.3014350
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mlp_gate_up_silu / repeat 2
+  pass (3.92s); calls=44/240 errors=0 estimated_cost=$1.3421475
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mlp_gate_up_silu / repeat 3
+  pass (3.89s); calls=45/240 errors=0 estimated_cost=$1.3828600
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_grouped_gemm / repeat 1
+  pass (5.71s); calls=46/240 errors=0 estimated_cost=$1.4093700
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_grouped_gemm / repeat 2
+  pass (4.79s); calls=47/240 errors=0 estimated_cost=$1.4358800
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_grouped_gemm / repeat 3
+  pass (4.73s); calls=48/240 errors=0 estimated_cost=$1.4623900
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_q_projection / repeat 1
+  pass (2.51s); calls=49/240 errors=0 estimated_cost=$1.4849150
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_q_projection / repeat 2
+  pass (2.34s); calls=50/240 errors=0 estimated_cost=$1.5052845
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_q_projection / repeat 3
+  pass (2.33s); calls=51/240 errors=0 estimated_cost=$1.5256540
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_kv_compression / repeat 1
+  pass (1.89s); calls=52/240 errors=0 estimated_cost=$1.5383230
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_kv_compression / repeat 2
+  pass (1.88s); calls=53/240 errors=0 estimated_cost=$1.5509920
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_kv_compression / repeat 3
+  pass (1.87s); calls=54/240 errors=0 estimated_cost=$1.5636610
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gqa_attention_decode / repeat 1
+  pass (5.53s); calls=55/240 errors=0 estimated_cost=$1.6203010
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gqa_attention_decode / repeat 2
+  pass (5.40s); calls=56/240 errors=0 estimated_cost=$1.6745920
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gqa_attention_decode / repeat 3
+  pass (5.30s); calls=57/240 errors=0 estimated_cost=$1.7288830
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / embedding_lookup / repeat 1
+  pass (2.81s); calls=58/240 errors=0 estimated_cost=$1.7527830
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / embedding_lookup / repeat 2
+  pass (2.84s); calls=59/240 errors=0 estimated_cost=$1.7746850
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / embedding_lookup / repeat 3
+  pass (3.12s); calls=60/240 errors=0 estimated_cost=$1.7965870
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_add / repeat 1
+  pass (1.05s); calls=61/240 errors=0 estimated_cost=$1.797254875
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_add / repeat 2
+  pass (1.57s); calls=62/240 errors=0 estimated_cost=$1.798279750
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_add / repeat 3
+  pass (1.06s); calls=63/240 errors=0 estimated_cost=$1.799033125
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / sigmoid / repeat 1
+  pass (1.66s); calls=64/240 errors=0 estimated_cost=$1.800043375
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / sigmoid / repeat 2
+  pass (2.04s); calls=65/240 errors=0 estimated_cost=$1.801887625
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / sigmoid / repeat 3
+  pass (2.26s); calls=66/240 errors=0 estimated_cost=$1.803637705
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / silu / repeat 1
+  pass (2.03s); calls=67/240 errors=0 estimated_cost=$1.805441080
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / silu / repeat 2
+  pass (2.72s); calls=68/240 errors=0 estimated_cost=$1.808112955
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / silu / repeat 3
+  pass (2.35s); calls=69/240 errors=0 estimated_cost=$1.810853830
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / softmax / repeat 1
+  pass (1.66s); calls=70/240 errors=0 estimated_cost=$1.811891455
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / softmax / repeat 2
+  pass (1.29s); calls=71/240 errors=0 estimated_cost=$1.812709735
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / softmax / repeat 3
+  pass (1.27s); calls=72/240 errors=0 estimated_cost=$1.813538860
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rms_norm / repeat 1
+  pass (3.13s); calls=73/240 errors=0 estimated_cost=$1.814910235
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rms_norm / repeat 2
+  pass (2.52s); calls=74/240 errors=0 estimated_cost=$1.816394110
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rms_norm / repeat 3
+  pass (1.99s); calls=75/240 errors=0 estimated_cost=$1.818164485
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / matmul_bf16 / repeat 1
+  pass (1.82s); calls=76/240 errors=0 estimated_cost=$1.819663360
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / matmul_bf16 / repeat 2
+  pass (2.74s); calls=77/240 errors=0 estimated_cost=$1.822177735
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / matmul_bf16 / repeat 3
+  pass (2.42s); calls=78/240 errors=0 estimated_cost=$1.824409390
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / group_gemm / repeat 1
+  pass (3.48s); calls=79/240 errors=0 estimated_cost=$1.826465140
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / group_gemm / repeat 2
+  pass (1.34s); calls=80/240 errors=0 estimated_cost=$1.827328390
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / group_gemm / repeat 3
+  pass (1.70s); calls=81/240 errors=0 estimated_cost=$1.828265140
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rope / repeat 1
+  pass (6.09s); calls=82/240 errors=0 estimated_cost=$1.835036890
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rope / repeat 2
+  pass (3.35s); calls=83/240 errors=0 estimated_cost=$1.839449140
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rope / repeat 3
+  pass (5.54s); calls=84/240 errors=0 estimated_cost=$1.845736390
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention / repeat 1
+  pass (4.28s); calls=85/240 errors=0 estimated_cost=$1.850314390
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention / repeat 2
+  pass (2.71s); calls=86/240 errors=0 estimated_cost=$1.853726890
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention / repeat 3
+  pass (4.33s); calls=87/240 errors=0 estimated_cost=$1.858826890
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_mla / repeat 1
+  pass (6.50s); calls=88/240 errors=0 estimated_cost=$1.865376640
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_mla / repeat 2
+  pass (2.59s); calls=89/240 errors=0 estimated_cost=$1.867205440
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_mla / repeat 3
+  pass (3.98s); calls=90/240 errors=0 estimated_cost=$1.870503190
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / top_k / repeat 1
+  pass (2.31s); calls=91/240 errors=0 estimated_cost=$1.872282940
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / top_k / repeat 2
+  pass (3.59s); calls=92/240 errors=0 estimated_cost=$1.873498690
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / top_k / repeat 3
+  pass (1.98s); calls=93/240 errors=0 estimated_cost=$1.874540860
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_mul / repeat 1
+  pass (6.72s); calls=94/240 errors=0 estimated_cost=$1.881688735
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_mul / repeat 2
+  pass (4.81s); calls=95/240 errors=0 estimated_cost=$1.888899610
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_mul / repeat 3
+  pass (4.82s); calls=96/240 errors=0 estimated_cost=$1.894290985
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemv_bf16 / repeat 1
+  pass (2.89s); calls=97/240 errors=0 estimated_cost=$1.897433110
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemv_bf16 / repeat 2
+  pass (3.02s); calls=98/240 errors=0 estimated_cost=$1.900585735
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemv_bf16 / repeat 3
+  pass (2.23s); calls=99/240 errors=0 estimated_cost=$1.903198405
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16 / repeat 1
+  pass (2.35s); calls=100/240 errors=0 estimated_cost=$1.904993155
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16 / repeat 2
+  pass (2.40s); calls=101/240 errors=0 estimated_cost=$1.907917405
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16 / repeat 3
+  pass (1.70s); calls=102/240 errors=0 estimated_cost=$1.909829155
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mlp_gate_up_silu / repeat 1
+  pass (2.55s); calls=103/240 errors=0 estimated_cost=$1.911846280
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mlp_gate_up_silu / repeat 2
+  pass (3.74s); calls=104/240 errors=0 estimated_cost=$1.913590405
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mlp_gate_up_silu / repeat 3
+  pass (3.47s); calls=105/240 errors=0 estimated_cost=$1.916879530
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_grouped_gemm / repeat 1
+  pass (1.89s); calls=106/240 errors=0 estimated_cost=$1.918094530
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_grouped_gemm / repeat 2
+  pass (1.63s); calls=107/240 errors=0 estimated_cost=$1.919833030
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_grouped_gemm / repeat 3
+  pass (1.88s); calls=108/240 errors=0 estimated_cost=$1.921735030
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_q_projection / repeat 1
+  pass (1.89s); calls=109/240 errors=0 estimated_cost=$1.922799655
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_q_projection / repeat 2
+  pass (3.45s); calls=110/240 errors=0 estimated_cost=$1.925646280
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_q_projection / repeat 3
+  pass (3.56s); calls=111/240 errors=0 estimated_cost=$1.929307405
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_kv_compression / repeat 1
+  pass (2.45s); calls=112/240 errors=0 estimated_cost=$1.931875030
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_kv_compression / repeat 2
+  pass (2.20s); calls=113/240 errors=0 estimated_cost=$1.933379155
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_kv_compression / repeat 3
+  pass (1.79s); calls=114/240 errors=0 estimated_cost=$1.935208780
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gqa_attention_decode / repeat 1
+  pass (3.61s); calls=115/240 errors=0 estimated_cost=$1.938657280
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gqa_attention_decode / repeat 2
+  pass (2.44s); calls=116/240 errors=0 estimated_cost=$1.941235780
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gqa_attention_decode / repeat 3
+  pass (3.28s); calls=117/240 errors=0 estimated_cost=$1.943893780
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / embedding_lookup / repeat 1
+  pass (2.10s); calls=118/240 errors=0 estimated_cost=$1.945460905
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / embedding_lookup / repeat 2
+  pass (2.80s); calls=119/240 errors=0 estimated_cost=$1.948318030
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / embedding_lookup / repeat 3
+  pass (2.99s); calls=120/240 errors=0 estimated_cost=$1.951221655
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_add / repeat 1
+  pass (13.74s); calls=121/240 errors=0 estimated_cost=$1.955644780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_add / repeat 2
+  pass (11.81s); calls=122/240 errors=0 estimated_cost=$1.959382905
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_add / repeat 3
+  pass (8.72s); calls=123/240 errors=0 estimated_cost=$1.961162280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / sigmoid / repeat 1
+  pass (11.95s); calls=124/240 errors=0 estimated_cost=$1.965276405
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / sigmoid / repeat 2
+  pass (2.74s); calls=125/240 errors=0 estimated_cost=$1.967023030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / sigmoid / repeat 3
+  pass (3.74s); calls=126/240 errors=0 estimated_cost=$1.969608405
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / silu / repeat 1
+  pass (4.03s); calls=127/240 errors=0 estimated_cost=$1.973174530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / silu / repeat 2
+  pass (6.79s); calls=128/240 errors=0 estimated_cost=$1.978856905
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / silu / repeat 3
+  pass (4.13s); calls=129/240 errors=0 estimated_cost=$1.981989280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / softmax / repeat 1
+  pass (10.22s); calls=130/240 errors=0 estimated_cost=$1.990104280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / softmax / repeat 2
+  pass (11.26s); calls=131/240 errors=0 estimated_cost=$1.997241780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / softmax / repeat 3
+  pass (3.88s); calls=132/240 errors=0 estimated_cost=$2.000341780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rms_norm / repeat 1
+  pass (2.85s); calls=133/240 errors=0 estimated_cost=$2.002348530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rms_norm / repeat 2
+  pass (4.58s); calls=134/240 errors=0 estimated_cost=$2.004355280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rms_norm / repeat 3
+  pass (3.13s); calls=135/240 errors=0 estimated_cost=$2.006362030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / matmul_bf16 / repeat 1
+  pass (9.75s); calls=136/240 errors=0 estimated_cost=$2.014167780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / matmul_bf16 / repeat 2
+  pass (9.46s); calls=137/240 errors=0 estimated_cost=$2.021973530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / matmul_bf16 / repeat 3
+  pass (3.82s); calls=138/240 errors=0 estimated_cost=$2.024690530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / group_gemm / repeat 1
+  pass (5.40s); calls=139/240 errors=0 estimated_cost=$2.028633280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / group_gemm / repeat 2
+  pass (10.97s); calls=140/240 errors=0 estimated_cost=$2.037641030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / group_gemm / repeat 3
+  pass (5.30s); calls=141/240 errors=0 estimated_cost=$2.042145030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rope / repeat 1
+  error (12.62s); calls=142/240 errors=1 estimated_cost=$2.042145030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rope / repeat 2
+  error (12.77s); calls=143/240 errors=2 estimated_cost=$2.042145030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rope / repeat 3
+  error (17.52s); calls=144/240 errors=3 estimated_cost=$2.042145030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention / repeat 1
+  pass (9.25s); calls=145/240 errors=3 estimated_cost=$2.050133780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention / repeat 2
+  pass (8.32s); calls=146/240 errors=3 estimated_cost=$2.058122530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention / repeat 3
+  pass (7.71s); calls=147/240 errors=3 estimated_cost=$2.065198780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_mla / repeat 1
+  pass (7.49s); calls=148/240 errors=3 estimated_cost=$2.071774280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_mla / repeat 2
+  error (19.41s); calls=149/240 errors=4 estimated_cost=$2.071774280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_mla / repeat 3
+  pass (7.50s); calls=150/240 errors=4 estimated_cost=$2.078349780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / top_k / repeat 1
+  pass (3.97s); calls=151/240 errors=4 estimated_cost=$2.081530780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / top_k / repeat 2
+  pass (2.77s); calls=152/240 errors=4 estimated_cost=$2.083489280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / top_k / repeat 3
+  pass (4.05s); calls=153/240 errors=4 estimated_cost=$2.086670280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_mul / repeat 1
+  error (12.19s); calls=154/240 errors=5 estimated_cost=$2.086670280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_mul / repeat 2
+  error (11.97s); calls=155/240 errors=6 estimated_cost=$2.086670280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_mul / repeat 3
+  error (12.10s); calls=156/240 errors=7 estimated_cost=$2.086670280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemv_bf16 / repeat 1
+  pass (11.32s); calls=157/240 errors=7 estimated_cost=$2.095880155
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemv_bf16 / repeat 2
+  pass (3.77s); calls=158/240 errors=7 estimated_cost=$2.099103780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemv_bf16 / repeat 3
+  pass (4.45s); calls=159/240 errors=7 estimated_cost=$2.102422405
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16 / repeat 1
+  pass (8.33s); calls=160/240 errors=7 estimated_cost=$2.108857280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16 / repeat 2
+  pass (4.11s); calls=161/240 errors=7 estimated_cost=$2.112192155
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16 / repeat 3
+  pass (8.27s); calls=162/240 errors=7 estimated_cost=$2.118627030
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mlp_gate_up_silu / repeat 1
+  pass (3.76s); calls=163/240 errors=7 estimated_cost=$2.121818405
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mlp_gate_up_silu / repeat 2
+  pass (3.63s); calls=164/240 errors=7 estimated_cost=$2.125009780
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mlp_gate_up_silu / repeat 3
+  pass (5.72s); calls=165/240 errors=7 estimated_cost=$2.129983655
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_grouped_gemm / repeat 1
+  pass (3.67s); calls=166/240 errors=7 estimated_cost=$2.133079280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_grouped_gemm / repeat 2
+  pass (3.63s); calls=167/240 errors=7 estimated_cost=$2.136174905
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_grouped_gemm / repeat 3
+  pass (3.71s); calls=168/240 errors=7 estimated_cost=$2.139270530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_q_projection / repeat 1
+  pass (4.94s); calls=169/240 errors=7 estimated_cost=$2.143450405
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_q_projection / repeat 2
+  pass (5.00s); calls=170/240 errors=7 estimated_cost=$2.147630280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_q_projection / repeat 3
+  pass (5.33s); calls=171/240 errors=7 estimated_cost=$2.151962655
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_kv_compression / repeat 1
+  pass (4.86s); calls=172/240 errors=7 estimated_cost=$2.155864155
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_kv_compression / repeat 2
+  pass (4.88s); calls=173/240 errors=7 estimated_cost=$2.159765655
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_kv_compression / repeat 3
+  pass (6.84s); calls=174/240 errors=7 estimated_cost=$2.165123405
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gqa_attention_decode / repeat 1
+  pass (9.10s); calls=175/240 errors=7 estimated_cost=$2.172841530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gqa_attention_decode / repeat 2
+  error (11.35s); calls=176/240 errors=8 estimated_cost=$2.172841530
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gqa_attention_decode / repeat 3
+  pass (8.70s); calls=177/240 errors=8 estimated_cost=$2.180335905
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / embedding_lookup / repeat 1
+  pass (6.64s); calls=178/240 errors=8 estimated_cost=$2.185287280
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / embedding_lookup / repeat 2
+  pass (6.14s); calls=179/240 errors=8 estimated_cost=$2.190238655
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / embedding_lookup / repeat 3
+  pass (4.19s); calls=180/240 errors=8 estimated_cost=$2.193256280
+calling fireworks-nexus/minimax-m4 / vec_add / repeat 1
+  pass (67.89s); calls=181/240 errors=8 estimated_cost=$2.227553880
+calling fireworks-nexus/minimax-m4 / vec_add / repeat 2
+  pass (47.56s); calls=182/240 errors=8 estimated_cost=$2.251748880
+calling fireworks-nexus/minimax-m4 / vec_add / repeat 3
+  pass (59.52s); calls=183/240 errors=8 estimated_cost=$2.281781180
+calling fireworks-nexus/minimax-m4 / sigmoid / repeat 1
+  error (173.29s); calls=184/240 errors=9 estimated_cost=$2.281781180
+calling fireworks-nexus/minimax-m4 / sigmoid / repeat 2
+  pass (14.80s); calls=185/240 errors=9 estimated_cost=$2.288115180
+calling fireworks-nexus/minimax-m4 / sigmoid / repeat 3
+  pass (14.37s); calls=186/240 errors=9 estimated_cost=$2.294449180
+calling fireworks-nexus/minimax-m4 / silu / repeat 1
+  pass (54.06s); calls=187/240 errors=9 estimated_cost=$2.321855280
+calling fireworks-nexus/minimax-m4 / silu / repeat 2
+  pass (17.55s); calls=188/240 errors=9 estimated_cost=$2.330723580
+calling fireworks-nexus/minimax-m4 / silu / repeat 3
+  error (144.52s); calls=189/240 errors=10 estimated_cost=$2.330723580
+calling fireworks-nexus/minimax-m4 / softmax / repeat 1
+  pass (77.59s); calls=190/240 errors=10 estimated_cost=$2.370773980
+calling fireworks-nexus/minimax-m4 / softmax / repeat 2
+  pass (57.36s); calls=191/240 errors=10 estimated_cost=$2.398892680
+calling fireworks-nexus/minimax-m4 / softmax / repeat 3
+  pass (62.37s); calls=192/240 errors=10 estimated_cost=$2.429748680
+calling fireworks-nexus/minimax-m4 / rms_norm / repeat 1
+  pass (29.16s); calls=193/240 errors=10 estimated_cost=$2.444407680
+calling fireworks-nexus/minimax-m4 / rms_norm / repeat 2
+  pass (100.83s); calls=194/240 errors=10 estimated_cost=$2.493439780
+calling fireworks-nexus/minimax-m4 / rms_norm / repeat 3
+  pass (120.44s); calls=195/240 errors=10 estimated_cost=$2.553715580
+calling fireworks-nexus/minimax-m4 / matmul_bf16 / repeat 1
+  pass (46.00s); calls=196/240 errors=10 estimated_cost=$2.576444480
+calling fireworks-nexus/minimax-m4 / matmul_bf16 / repeat 2
+  pass (69.32s); calls=197/240 errors=10 estimated_cost=$2.608107880
+calling fireworks-nexus/minimax-m4 / matmul_bf16 / repeat 3
+  pass (88.78s); calls=198/240 errors=10 estimated_cost=$2.647880880
+calling fireworks-nexus/minimax-m4 / group_gemm / repeat 1
+  pass (14.67s); calls=199/240 errors=10 estimated_cost=$2.654838080
+calling fireworks-nexus/minimax-m4 / group_gemm / repeat 2
+  pass (46.12s); calls=200/240 errors=10 estimated_cost=$2.676861580
+calling fireworks-nexus/minimax-m4 / group_gemm / repeat 3
+  pass (40.48s); calls=201/240 errors=10 estimated_cost=$2.694625680
+calling fireworks-nexus/minimax-m4 / rope / repeat 1
+  error (214.18s); calls=202/240 errors=11 estimated_cost=$2.694625680
+calling fireworks-nexus/minimax-m4 / rope / repeat 2
+  error (202.47s); calls=203/240 errors=12 estimated_cost=$2.694625680
+calling fireworks-nexus/minimax-m4 / rope / repeat 3
+  error (194.17s); calls=204/240 errors=13 estimated_cost=$2.796266480
+calling fireworks-nexus/minimax-m4 / flash_attention / repeat 1
+  error (229.99s); calls=205/240 errors=14 estimated_cost=$2.796266480
+calling fireworks-nexus/minimax-m4 / flash_attention / repeat 2
+  pass (150.39s); calls=206/240 errors=14 estimated_cost=$2.872790980
+calling fireworks-nexus/minimax-m4 / flash_attention / repeat 3
+  error (191.11s); calls=207/240 errors=15 estimated_cost=$2.872790980
+calling fireworks-nexus/minimax-m4 / flash_mla / repeat 1
+  error (218.30s); calls=208/240 errors=16 estimated_cost=$2.872790980
+calling fireworks-nexus/minimax-m4 / flash_mla / repeat 2
+  error (228.04s); calls=209/240 errors=17 estimated_cost=$2.872790980
+calling fireworks-nexus/minimax-m4 / flash_mla / repeat 3
+  pass (84.84s); calls=210/240 errors=17 estimated_cost=$2.911231480
+calling fireworks-nexus/minimax-m4 / top_k / repeat 1
+  pass (64.01s); calls=211/240 errors=17 estimated_cost=$2.944578280
+calling fireworks-nexus/minimax-m4 / top_k / repeat 2
+  pass (61.57s); calls=212/240 errors=17 estimated_cost=$2.970627880
+calling fireworks-nexus/minimax-m4 / top_k / repeat 3
+  pass (19.24s); calls=213/240 errors=17 estimated_cost=$2.977398580
+calling fireworks-nexus/minimax-m4 / vec_mul / repeat 1
+  error (208.68s); calls=214/240 errors=18 estimated_cost=$2.977398580
+calling fireworks-nexus/minimax-m4 / vec_mul / repeat 2
+  error (176.58s); calls=215/240 errors=19 estimated_cost=$2.977398580
+calling fireworks-nexus/minimax-m4 / vec_mul / repeat 3
+  pass (164.87s); calls=216/240 errors=19 estimated_cost=$3.058709080
+calling fireworks-nexus/minimax-m4 / gemv_bf16 / repeat 1
+  error (91.74s); calls=217/240 errors=20 estimated_cost=$3.058709080
+calling fireworks-nexus/minimax-m4 / gemv_bf16 / repeat 2
+  pass (24.38s); calls=218/240 errors=20 estimated_cost=$3.073332580
+calling fireworks-nexus/minimax-m4 / gemv_bf16 / repeat 3
+  pass (68.04s); calls=219/240 errors=20 estimated_cost=$3.107067580
+calling fireworks-nexus/minimax-m4 / gemm_bf16 / repeat 1
+  pass (125.39s); calls=220/240 errors=20 estimated_cost=$3.169932980
+calling fireworks-nexus/minimax-m4 / gemm_bf16 / repeat 2
+  pass (76.50s); calls=221/240 errors=20 estimated_cost=$3.202744180
+calling fireworks-nexus/minimax-m4 / gemm_bf16 / repeat 3
+  pass (70.72s); calls=222/240 errors=20 estimated_cost=$3.227259780
+calling fireworks-nexus/minimax-m4 / mlp_gate_up_silu / repeat 1
+  pass (62.98s); calls=223/240 errors=20 estimated_cost=$3.256213580
+calling fireworks-nexus/minimax-m4 / mlp_gate_up_silu / repeat 2
+  pass (68.58s); calls=224/240 errors=20 estimated_cost=$3.294346780
+calling fireworks-nexus/minimax-m4 / mlp_gate_up_silu / repeat 3
+  pass (88.32s); calls=225/240 errors=20 estimated_cost=$3.337557780
+calling fireworks-nexus/minimax-m4 / moe_grouped_gemm / repeat 1
+  pass (60.09s); calls=226/240 errors=20 estimated_cost=$3.373082780
+calling fireworks-nexus/minimax-m4 / moe_grouped_gemm / repeat 2
+  pass (32.95s); calls=227/240 errors=20 estimated_cost=$3.392720580
+calling fireworks-nexus/minimax-m4 / moe_grouped_gemm / repeat 3
+  pass (121.18s); calls=228/240 errors=20 estimated_cost=$3.451480380
+calling fireworks-nexus/minimax-m4 / mla_q_projection / repeat 1
+  pass (85.29s); calls=229/240 errors=20 estimated_cost=$3.494996380
+calling fireworks-nexus/minimax-m4 / mla_q_projection / repeat 2
+  pass (73.16s); calls=230/240 errors=20 estimated_cost=$3.534519880
+calling fireworks-nexus/minimax-m4 / mla_q_projection / repeat 3
+  pass (32.47s); calls=231/240 errors=20 estimated_cost=$3.554445180
+calling fireworks-nexus/minimax-m4 / mla_kv_compression / repeat 1
+  pass (39.52s); calls=232/240 errors=20 estimated_cost=$3.576826980
+calling fireworks-nexus/minimax-m4 / mla_kv_compression / repeat 2
+  pass (32.49s); calls=233/240 errors=20 estimated_cost=$3.593849180
+calling fireworks-nexus/minimax-m4 / mla_kv_compression / repeat 3
+  pass (30.31s); calls=234/240 errors=20 estimated_cost=$3.610338180
+calling fireworks-nexus/minimax-m4 / gqa_attention_decode / repeat 1
+  error (192.57s); calls=235/240 errors=21 estimated_cost=$3.610338180
+calling fireworks-nexus/minimax-m4 / gqa_attention_decode / repeat 2
+  pass (48.61s); calls=236/240 errors=21 estimated_cost=$3.632067980
+calling fireworks-nexus/minimax-m4 / gqa_attention_decode / repeat 3
+  pass (48.86s); calls=237/240 errors=21 estimated_cost=$3.653797780
+calling fireworks-nexus/minimax-m4 / embedding_lookup / repeat 1
+  error (99.38s); calls=238/240 errors=22 estimated_cost=$3.653797780
+calling fireworks-nexus/minimax-m4 / embedding_lookup / repeat 2
+  pass (84.22s); calls=239/240 errors=22 estimated_cost=$3.692088780
+calling fireworks-nexus/minimax-m4 / embedding_lookup / repeat 3
+  error (195.24s); calls=240/240 errors=23 estimated_cost=$3.692088780

@@ -1,0 +1,18 @@
+name: gelu
+op: gelu
+description: Exact Gaussian error linear unit, 0.5*x*(1+erf(x/sqrt(2)))
+parameters: {variant: exact}
+inputs:
+  - {name: x, shape: [4, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [4, 8], dtype: float32}
+hidden_tests:
+  - {seed: 3301, distribution: normal, shapes: {x: [3, 12]}}
+  - {seed: 3302, distribution: scale_3, shapes: {x: [5, 4]}}
+  - {seed: 3303, distribution: scale_0_01, shapes: {x: [2, 16]}}
+  - {seed: 3304, distribution: negative, shapes: {x: [6, 6]}}
+precision_test: {seed: 9331, shapes: {x: [3, 8]}}
+workload: {kind: synthetic_plus_official_operator, shape: "[S,4096], S=128 representative", variant: exact, real_model_claim: false}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

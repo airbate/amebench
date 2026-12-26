@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:01:22.143309+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: softmax\nop: softmax\ndescription: Stable softmax over the last dimension\nparameters:\n  axis: -1\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-126d5533",
+    "created": 1798023682,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    x = np.asarray(inputs[0], dtype=np.float32)\n    max_x = np.max(x, axis=-1, keepdims=True)\n    shifted = x - max_x\n    exp_x = np.exp(shifted)\n    denom = np.sum(exp_x, axis=-1, keepdims=True)\n    out = exp_x / denom\n    return np.asarray(out, dtype=np.float32)",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly source file no prose. Need implement softmax general last dim axis -1. Inputs NumPy arrays. Output new array shape dtype float32. Need stable. Could use np.asarray x, dtype? Inputs float32 likely. General valid shapes. axis parameter fixed -1 contract. Need avoid mutating. Compute max, exp, sum. Return np.asarray(..., dtype=np.float32). Need maybe handle empty? Softmax last dim likely nonempty. Could implement robust. No imports needed except numpy. \"Return exactly one complete Python source file\". So code only. Need ensure no view input. np.array(x, dtype=np.float32, copy=True) maybe. Then max keepdims, subtract, exp, sum, divide. np.exp float32? np.exp on float32 returns float32 likely. Accumulation maybe float32. Tolerance okay. Could use np.exp(x - max) / sum. For general shapes. axis=-1. If x maybe bfloat16 stored float32. Fine.\n\nPotential issue np.max on empty. Not needed. Could use np.asarray. Output contiguous new. `out = np.exp(shifted, dtype=np.float32)`? np.exp supports dtype kw newer. Simpler `np.exp(shifted)` returns float32 if shifted float32. Then divide in place? That's new array. `out /= denom`. Return out. Ensure no input view. `x_arr = np.asarray(x, dtype=np.float32)` could be view but we don't mutate. shifted new. out new. Fine. Deterministic. Could use `np.array(x, dtype=np.float32, copy=True)` but unnecessary. Return shape same. Let's provide."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 457,
+      "prompt_tokens": 383,
+      "total_tokens": 840,
+      "completion_tokens_details": {
+        "reasoning_tokens": 354
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.000829125,
+      "cost_details": {
+        "uncached_input": 0.00014362499999999998,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0006855
+      }
+    }
+  },
+  "elapsed_seconds": 1.2714317920035683,
+  "finished_at": "2026-12-23T11:01:23.414750+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0008291250",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/softmax/repeat_3.py",
+      "--task",
+      "softmax",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:01:23.416493+00:00",
+    "elapsed_seconds": 0.16316262498730794,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 2.9802322387695312e-08,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1901\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 5.960464477539063e-08,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1902\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 3.725290298461914e-09,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1903\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 2.9802322387695312e-08,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1904\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1901\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1902\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1903\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1904\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 1.4901161193847656e-08,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/softmax/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"softmax\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

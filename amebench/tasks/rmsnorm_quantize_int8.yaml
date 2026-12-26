@@ -1,0 +1,29 @@
+name: rmsnorm_quantize_int8
+op: rmsnorm_quantize_int8
+description: Per-head-independent row RMSNorm followed by symmetric per-token dynamic INT8 quantization
+track: general
+parameters: {eps: 1.0e-6, zero_point: 0, rounding: round_to_nearest_even, saturation: [-128, 127], zero_scale: 1.0}
+inputs:
+  - {name: x, shape: [3, 8], dtype: bfloat16}
+  - {name: weight, shape: [8], dtype: bfloat16}
+outputs:
+  - {name: normalized, shape: [3, 8], dtype: float32}
+  - {name: quantized, shape: [3, 8], dtype: int8}
+  - {name: scales, shape: [3], dtype: float32}
+hidden_tests:
+  - {seed: 5301, distribution: normal, shapes: {x: [2, 9], weight: [9]}}
+  - {seed: 5302, distribution: scale_3, shapes: {x: [5, 4], weight: [4]}}
+  - {seed: 5303, distribution: scale_0_01, shapes: {x: [1, 8], weight: [8]}, pattern: quantization_ties}
+  - {seed: 5304, distribution: negative, shapes: {x: [4, 7], weight: [7]}}
+  - {seed: 5305, distribution: normal, shapes: {x: [2, 8], weight: [8]}, pattern: quantization_zero}
+precision_test: {seed: 9531, shapes: {x: [2, 8], weight: [8]}}
+precision_lock: "X/weight are BF16; RMS reduction is FP32 with eps=1e-6. normalized is rounded to FP32 before max-abs. scale=max(abs(normalized))/127 per row in FP32, or exactly 1.0 for an all-zero row. quantized=saturate(RNE(normalized/scale)) with zero_point=0 and INT8 output."
+real_model_workload: {model: Qwen3-8B, operation: RMSNorm_plus_synthetic_dynamic_INT8, full_model_shape: "x[128,4096], weight[4096]", qemu_proxy_shape: "x[4,130], weight[130]", qemu_proxy_case: {seed: 15301, distribution: normal, shapes: {x: [4, 130], weight: [130]}}, full_status: not_run_w10a, proxy_status: passed_w10b_qemu, source_refs: [qwen3_config, onnx_quantize_linear], real_model_claim: "Qwen3 shape only; Qwen3 is not claimed to use native INT8 activations."}
+tolerances:
+  float32: {rtol: 1.0e-6, atol: 1.0e-7}
+  int8: {rtol: 0.0, atol: 0.0}
+precision_tolerance:
+  normalized: {rtol: 1.0e-6, atol: 1.0e-7}
+  quantized: {rtol: 0.0, atol: 0.0}
+  scales: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Integer quantization is exact; FP32 outputs use the existing normalization tolerance. Tie and zero rows make RNE and zero-scale behavior observable."

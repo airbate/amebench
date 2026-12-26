@@ -1,0 +1,58 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "started_at": "2026-12-23T14:59:09.578552+00:00",
+  "request": {
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: moe_noaux_router\nop: moe_noaux_router\ndescription: DeepSeek-style sigmoid no-auxiliary-loss router with grouped top-2 scores\n  and deterministic ties\ntrack: general\nparameters:\n  groups: 8\n  selected_groups: 4\n  top_k: 8\n  group_top: 2\n  route_scale: 2.5\n  tie_policy: lowest_expert_or_group_index_first\ninputs:\n- name: logits\n  shape:\n  - 3\n  - 32\n  dtype: float32\n- name: bias\n  shape:\n  - 32\n  dtype: float32\noutputs:\n- name: expert_indices\n  shape:\n  - 3\n  - 8\n  dtype: int32\n- name: expert_weights\n  shape:\n  - 3\n  - 8\n  dtype: float32\ntolerances:\n  int32:\n    rtol: 0.0\n    atol: 0.0\n  float32:\n    rtol: 1.0e-06\n    atol: 1.0e-07\nprecision_lock: Logits/bias are FP32; sigmoid and selection arithmetic are FP32-or-higher.\n  Bias affects selection only. Each group score is its two largest biased scores;\n  select 4 groups, then 8 experts by biased score. Output order is descending biased\n  score with lowest-index tie-break at every stage. Weights gather original sigmoid\n  scores, normalize over selected experts, multiply 2.5, and emit FP32; zero sums\n  remain zero.\ntolerance_basis: Indices are exact including ties; weights use tight FP32 tolerance\n  because the oracle performs the same scalar sigmoid/normalization sequence in FP64.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 502,
+  "response_text": "{\"error\":{\"code\":null,\"message\":\"Fireworks Nexus: an empty reply (the model answered nothing; try again) — cut at its length, the whole output spent on reasoning (the request's limit was 8192 tokens: raise max_tokens in the agent, or ask for less reasoning)\",\"param\":null,\"type\":\"api_error\"}}\n",
+  "transport_error": "HTTP Error 502: Bad Gateway",
+  "elapsed_seconds": 11.423745915992185,
+  "finished_at": "2026-12-23T14:59:21.008169+00:00",
+  "run_label": "m3_pilot",
+  "task": "moe_noaux_router",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.00000125",
+    "input_cache_read": "7.5E-8"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0E-9",
+  "matrix_result": {
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "actual_model": null,
+    "provider": "fireworks-nexus",
+    "task": "moe_noaux_router",
+    "category": "token_truncation",
+    "outcome_class": "error",
+    "detail": "HTTP Error 502: Bad Gateway; gateway reported an empty reply after exhausting the completion token limit",
+    "finish_reason": null,
+    "http_status": 502,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 11.423745915992185,
+    "bench_elapsed_seconds": null,
+    "estimated_cost_usd": 0.0,
+    "gateway_reported_cost_usd": null,
+    "validated": null,
+    "cycles": null,
+    "instret": null,
+    "max_abs_error": null,
+    "workload": null,
+    "raw_path": "results/m3/pilot/raw/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast__moe_noaux_router.json",
+    "submission_path": null,
+    "bench_path": null,
+    "log_path": null
+  }
+}

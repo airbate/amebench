@@ -1,0 +1,23 @@
+COMMAND: ["docker", "run", "--rm", "-v", "/Users/airbate/orca/projects/amebench:/work", "-w", "/work", "amebench-riscv:latest", "bench", "/work/results/m3/pilot_max65536/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast__paged_gqa_decode.c", "--task", "paged_gqa_decode", "--proxy", "--json"]
+STDOUT:
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 18691,
+  "instret": 18695,
+  "iterations": 10,
+  "kernel": "/work/results/m3/pilot_max65536/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast__paged_gqa_decode.c",
+  "max_abs_error": 1.1920928955078125e-07,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.19209e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[2, 4, 1, 4]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "paged_gqa_decode",
+  "validated": true,
+  "workload": "qemu_proxy"
+}
+
+STDERR:

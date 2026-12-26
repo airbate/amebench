@@ -1,0 +1,18 @@
+{
+  "baseline": "/work/examples/riscv/vec_add_scalar.c",
+  "baseline_cycles": 467,
+  "baseline_instret": 475,
+  "case": 0,
+  "cycles": 450,
+  "instret": 458,
+  "iterations": 10,
+  "kernel": "/work/examples/riscv/vec_add_rvv.c",
+  "max_abs_error": 0.0,
+  "notes": "Output matched the CPU oracle on hidden case 0 (max_abs_error=0). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[31]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": 1.0377777777777777,
+  "task": "vec_add",
+  "validated": true
+}

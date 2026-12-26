@@ -1,0 +1,10 @@
+calling fireworks-nexus/minimax-m4 / vec_add
+  pass (19.98s)
+calling fireworks-nexus/minimax-m4 / rms_norm
+  pass (9.23s)
+calling fireworks-nexus/minimax-m4 / gemm_bf16
+  pass (91.82s)
+calling fireworks-nexus/minimax-m4 / mla_kv_compression
+  pass (65.24s)
+calling fireworks-nexus/minimax-m4 / moe_grouped_gemm
+  pass (67.33s)

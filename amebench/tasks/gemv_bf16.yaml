@@ -1,0 +1,19 @@
+name: gemv_bf16
+op: gemv_bf16
+description: BF16 matrix-vector product with FP32 accumulation and output
+inputs:
+  - {name: a, shape: [1, 6], dtype: bfloat16}
+  - {name: b, shape: [6, 5], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [1, 5], dtype: float32}
+hidden_tests:
+  - {seed: 3501, distribution: normal, shapes: {a: [1, 9], b: [9, 3]}}
+  - {seed: 3502, distribution: scale_3, shapes: {a: [1, 5], b: [5, 8]}}
+  - {seed: 3503, distribution: scale_0_01, shapes: {a: [1, 2], b: [2, 6]}}
+  - {seed: 3504, distribution: negative, shapes: {a: [1, 7], b: [7, 4]}}
+precision_test: {seed: 9351, shapes: {a: [1, 8], b: [8, 4]}}
+real_model_workload: {model: Llama-3.1-8B, operation: decode_lm_head_GEMV, shape: "[1,4096]x[4096,128256]", dtype: bfloat16_to_float32, source_refs: [llama3_paper, llama31_config_mirror]}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

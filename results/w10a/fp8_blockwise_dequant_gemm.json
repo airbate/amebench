@@ -1,0 +1,144 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            5
+          ],
+          "atol": 1e-06,
+          "case": 0,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            2,
+            5
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5401
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            129,
+            3
+          ],
+          "atol": 1e-06,
+          "case": 1,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            129,
+            3
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5402
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            3,
+            130
+          ],
+          "atol": 1e-06,
+          "case": 2,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            3,
+            130
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5403
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            130,
+            129
+          ],
+          "atol": 1e-06,
+          "case": 3,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            130,
+            129
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5404
+        }
+      ],
+      "message": "4 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 4 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 5401
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 5402
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 5403
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 5404
+        }
+      ]
+    },
+    "precision_lock": {
+      "actual_dtype": "float32",
+      "actual_shape": [
+        2,
+        4
+      ],
+      "atol": 1e-07,
+      "expected_dtype": "float32",
+      "expected_shape": [
+        2,
+        4
+      ],
+      "max_abs_error": 0.0,
+      "message": "precision-sensitive input matched",
+      "nonfinite_elements": 0,
+      "output": "out",
+      "rtol": 1e-06
+    }
+  },
+  "kernel": "examples/fp8_blockwise_dequant_gemm.py",
+  "task": "fp8_blockwise_dequant_gemm",
+  "verdict": "pass"
+}

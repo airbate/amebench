@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:57:56.653083+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: rms_norm\nop: rms_norm\ndescription: Root-mean-square normalization over the last dimension\nparameters:\n  eps: 1.0e-06\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\n- name: weight\n  shape:\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-d6244e0c",
+    "created": 1798023477,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(x, weight):\n    x64 = np.asarray(x, dtype=np.float64)\n    w64 = np.asarray(weight, dtype=np.float64)\n\n    mean_square = np.mean(x64 * x64, axis=-1, keepdims=True)\n    normalized = x64 / np.sqrt(mean_square + 1.0e-6)\n    out = normalized * w64\n\n    return out.astype(np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete Python source file no prose markdown. Should implement rms_norm general shapes. Should think numerical accuracy, dtype, bfloat16 note. Inputs numpy arrays x shape (..., N), weight shape N. Output same shape dtype float32 declared. General valid shapes perhaps other dtypes? Contract says float32, bfloat16 stored float32. Should use float32 or higher accumulation. RMS norm: out = x / sqrt(mean(x^2, axis=-1)+eps) * weight. Should honest CPU kernel. Could use numpy. Should avoid overflow? float32 accumulation acceptable but tolerance strict. Use float64 accumulation for robust. Return float32. General path other valid shapes, weight broadcast last dim. Handle zero last dimension? RMS mean empty invalid; likely N>0. Could implement x_arr=np.asarray(x), w=np.asarray(weight), compute in float64 perhaps always. x64 = x.astype(np.float64), mean square, inv etc, weight. out.astype(np.float32). Deterministic. New array. No mutation. Should I preserve declared dtype if other valid shapes only float32. Yes.\n\nPotential performance? amebench kernel perhaps judged speed? \"honest CPU operator kernel\" likely simple. Could use float32 accumulation to speed but accuracy. Public shape tiny. General path. Should have exactly source. Could include import numpy as np and def kernel(x, weight):. Use np.asarray(x, dtype=np.float64) creates new. Compute x_f etc. np.mean. Eps fixed 1e-6. Output np.asarray(y, dtype=np.float32) perhaps new. Ensure no input view returned. If x float64? declared output float32. Good.\n\nCould optimize memory: x32 = np.asarray(x, dtype=np.float32); acc = x32.astype(np.float64); etc. Weight float64. If x has bfloat16 RNE values in float32, fine.\n\nRMS norm formula epsilon inside sqrt. Standard. Weight multiplication after normalization. Axis last. For x shape (N,) output (N,), weight (N,). For scalar? last dim invalid. Fine.\n\nPotential numerical overflow in x*x if float32 avoided by float64. Underflow okay. Use np.square(x64, dtype?) np.square. mean. np.sqrt. out64. Return out64.astype(np.float32, copy=True). Weight conversion. Could avoid x input view output. Good.\n\nDo I need general dtype output based on x? Declared float32. Return np.float32."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 622,
+      "prompt_tokens": 459,
+      "total_tokens": 1081,
+      "completion_tokens_details": {
+        "reasoning_tokens": 514
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 458
+      },
+      "cost": 0.015784,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.00022899999999999998,
+        "cache_write": 0.0,
+        "output": 0.01555
+      }
+    }
+  },
+  "elapsed_seconds": 4.513346332998481,
+  "finished_at": "2026-12-23T10:58:01.166491+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0157840",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/rms_norm/repeat_3.py",
+      "--task",
+      "rms_norm",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:58:01.168278+00:00",
+    "elapsed_seconds": 0.17035470900009386,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1501\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1502\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1503\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1504\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1501\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1502\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1503\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1504\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/rms_norm/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"rms_norm\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

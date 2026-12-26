@@ -1,0 +1,63 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/minimax-m4",
+  "started_at": "2026-12-25T04:38:41.671628+00:00",
+  "request": {
+    "model": "fireworks-nexus/minimax-m4",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: fp8_blockwise_dequant_gemm\nop: fp8_blockwise_dequant_gemm\ndescription: Software E4M3FN decode and two-dimensional 128x128 block-scale dequantization\n  followed by GEMM\ntrack: general\nparameters:\n  fp8_format: E4M3FN\n  exponent_bias: 7\n  block_size: 128\n  nan_encodings:\n  - 127\n  - 255\n  legal_inputs: finite_only\ninputs:\n- name: a\n  shape:\n  - 3\n  - 130\n  dtype: uint8\n- name: b\n  shape:\n  - 130\n  - 5\n  dtype: uint8\n- name: a_scales\n  shape:\n  - 1\n  - 2\n  dtype: float32\n- name: b_scales\n  shape:\n  - 2\n  - 1\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 3\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: A/B bytes are E4M3FN (bias 7, subnormal=mantissa*2^-9, 0x7f/0xff NaN\n  and excluded from legal inputs). Positive FP32 scales are indexed [floor(row/128),floor(col/128)]\n  for each operand. Decode and scale before FP32 GEMM accumulation; output FP32. Oracle\n  uses FP64 for an independent bound.\ntolerance_basis: Exact software decode plus existing BF16 GEMM tolerance; special\n  bytes and non-integral block tails are mandatory cases.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 502,
+  "response_text": "{\"error\":{\"code\":null,\"message\":\"Fireworks Nexus: Post \\\"https://api.fireworks.ai/inference/v1/chat/completions\\\": EOF\",\"param\":null,\"type\":\"api_error\"}}\n",
+  "transport_error": "HTTP Error 502: Bad Gateway",
+  "elapsed_seconds": 68.30131966702174,
+  "finished_at": "2026-12-25T04:39:49.972391+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "fp8_blockwise_dequant_gemm",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "8E-7",
+    "completion": "0.0000031",
+    "input_cache_read": "5E-8"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0E-8",
+  "matrix_result": {
+    "model": "fireworks-nexus/minimax-m4",
+    "actual_model": null,
+    "provider": "fireworks-nexus",
+    "task": "fp8_blockwise_dequant_gemm",
+    "category": "gateway_error",
+    "outcome_class": "error",
+    "detail": "HTTP Error 502: Bad Gateway",
+    "finish_reason": null,
+    "http_status": 502,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 68.30131966702174,
+    "bench_elapsed_seconds": null,
+    "estimated_cost_usd": 0.0,
+    "gateway_reported_cost_usd": null,
+    "validated": null,
+    "cycles": null,
+    "instret": null,
+    "max_abs_error": null,
+    "workload": null,
+    "raw_path": "results/m3/full/raw/fireworks-nexus__minimax-m4/fp8_blockwise_dequant_gemm/repeat_1.json",
+    "submission_path": null,
+    "bench_path": null,
+    "log_path": null,
+    "repeat": 1
+  }
+}

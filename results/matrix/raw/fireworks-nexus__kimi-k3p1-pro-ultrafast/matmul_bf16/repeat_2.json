@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:58:04.165829+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: matmul_bf16\nop: matmul_bf16\ndescription: BF16 matrix multiply with FP32 accumulation and output\ninputs:\n- name: a\n  shape:\n  - 4\n  - 6\n  dtype: bfloat16\n- name: b\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 4\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-faf22698",
+    "created": 1798023484,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    a, b = inputs\n    a = np.asarray(a, dtype=np.float32)\n    b = np.asarray(b, dtype=np.float32)\n    out = np.matmul(a, b)\n    return np.array(out, dtype=np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete Python source file no prose. Should implement kernel(*inputs) BF16 matmul inputs numpy arrays float32 containers RNE quantized values, output float32. General shapes. Should honest CPU operator. Can use numpy. Should consider tolerances strict float32 1e-5 rtol 1e-6. np.matmul float32 accumulation likely fine. Should handle bfloat16 stored float32. Inputs shape general valid 2D likely. Return new np array float32. Could simply:\n\nimport numpy as np\ndef kernel(*inputs):\n a,b=inputs\n a=np.asarray(a,dtype=np.float32)\n b=np.asarray(b,dtype=np.float32)\n out=np.matmul(a,b,dtype? np.matmul no dtype? np.matmul(a,b) float32)\n return np.asarray(out,dtype=np.float32)\n\nMake sure accumulation float32 or higher. np.matmul float32 uses float32 accumulation. General path other valid shapes. Could use np.einsum? np.matmul. Output new. If inputs non-contiguous etc works. Do not mutate. If 1D? matmul valid shapes perhaps 2D. Output declared shape. Could cast. Potential NumPy matmul float32 may use different accumulation but tolerance okay. BF16 values exactly represented. K=6. Simple.\n\nQuestion perhaps expects actual operator kernel not just np.matmul? Allowed NumPy. Honest. Could implement explicit loops to guarantee FP32 accumulation, but slow and rounding semantics. np.matmul good. Should avoid returning view input: matmul returns new except weird? Always new. np.asarray out no copy but out new. Could use np.empty and np.matmul(a,b,out=out) ensures. Should have dtype float32. a and b asarray dtype float32 may return input itself but no mutation. out = np.empty(a.shape[:-1]+b.shape[-1:]?) For 2D. General valid shapes perhaps batches? Contract matmul shapes 2D, general other valid shapes likely M,K and K,N. Could support np.matmul broadcasting. out = np.matmul(a,b).astype(np.float32,copy=False). If scalar? no.\n\nCould use higher precision accumulation float64 then cast float32 to satisfy strict tolerance. Reference likely FP32 accumulation, expected tolerance. Float64 accumulation yields slightly different but within tolerance. For large K differences perhaps tolerance? General track other valid shapes, float32 accumulation required or higher. np.matmul float32 is best matching. BF16 products exact in fp32? bfloat16 8-bit mantissa, product 16 bits fits fp32 24, sum rounding. Reference likely numpy? Could be torch. Tolerance enough.\n\nShould have exactly source. Could include validation? Not needed. Avoid overengineering. Perhaps use np.einsum with optimize false? Matmul uses BLAS and honest CPU. Fine.\n\nOne subtlety: NumPy 2.0 matmul supports dtype arg? np.matmul(a,b,dtype=np.float32) ufunc supports dtype. But compatibility use no dtype. Convert to float32. Return np.array(out,dtype=np.float32,copy=True) ensures new. This extra copy okay. If output 0d? still new. Use:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    a, b = inputs\n    a = np.asarray(a, dtype=np.float32)\n    b = np.asarray(b, dtype=np.float32)\n    out = np.matmul(a, b)\n    return np.array(out, dtype=np.float32, copy=True)\n\nThis is complete. Does np.matmul on float32 possibly use float64? no. Deterministic generally. Input dependent. No hardcode. Good.\n\nCould explicit accumulation avoid BLAS nondeterminism? deterministic for same. Fine.\n\nRespond only code."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 844,
+      "prompt_tokens": 477,
+      "total_tokens": 1321,
+      "completion_tokens_details": {
+        "reasoning_tokens": 767
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 476
+      },
+      "cost": 0.021343,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.00023799999999999998,
+        "cache_write": 0.0,
+        "output": 0.0211
+      }
+    }
+  },
+  "elapsed_seconds": 2.506247917015571,
+  "finished_at": "2026-12-23T10:58:06.672114+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0213430",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/matmul_bf16/repeat_2.py",
+      "--task",
+      "matmul_bf16",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:58:06.674632+00:00",
+    "elapsed_seconds": 0.1640397919982206,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            7,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            7,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1101\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            8\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1102\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            8,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            8,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1103\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1104\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1101\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1102\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1103\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1104\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        4,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        4,\n        4\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/matmul_bf16/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"matmul_bf16\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

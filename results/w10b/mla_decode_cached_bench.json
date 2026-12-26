@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 8950,
+  "instret": 8954,
+  "iterations": 10,
+  "kernel": "/work/examples/riscv/mla_decode_cached_scalar.c",
+  "max_abs_error": 8.940696716308594e-08,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=8.9407e-08). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[2, 4, 1, 4]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "mla_decode_cached",
+  "validated": true,
+  "workload": "qemu_proxy"
+}

@@ -1,0 +1,17 @@
+name: softmax
+op: softmax
+description: Stable softmax over the last dimension
+parameters: {axis: -1}
+inputs:
+  - {name: x, shape: [4, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [4, 8], dtype: float32}
+hidden_tests:
+  - {seed: 1901, distribution: normal, shapes: {x: [3, 12]}}
+  - {seed: 1902, distribution: scale_3, shapes: {x: [5, 4]}}
+  - {seed: 1903, distribution: scale_0_01, shapes: {x: [2, 16]}}
+  - {seed: 1904, distribution: negative, shapes: {x: [6, 6]}}
+precision_test: {seed: 9901, shapes: {x: [3, 8]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

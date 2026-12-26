@@ -1,0 +1,140 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T14:58:23.902045+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: fused_swiglu_mlp\nop: fused_swiglu_mlp\ndescription: Complete Qwen3-style SwiGLU MLP with gate/up projections, SiLU, multiplication,\n  and down projection\ntrack: general\ninputs:\n- name: x\n  shape:\n  - 3\n  - 6\n  dtype: bfloat16\n- name: gate\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\n- name: up\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\n- name: down\n  shape:\n  - 5\n  - 6\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 3\n  - 6\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: BF16 storage is RNE-rounded FP32 containers; gate/up and down use\n  FP32 accumulation, SiLU/mul retain FP32 intermediate values, output is FP32. The\n  independent oracle evaluates in FP64 and rounds only the final output.\ntolerance_basis: Matches existing BF16 GEMM tasks; FP64 oracle bounds FP32 accumulation\n  while allowing normal reduction-order differences.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-257b286c",
+    "created": 1798037904,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n#include <math.h>\n#include <stdlib.h>\n\nstatic inline float amebench_silu(float x) {\n    return x / (1.0f + expf(-x));\n}\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *x = (const float *)inputs[0].data;\n    const float *gate = (const float *)inputs[1].data;\n    const float *up = (const float *)inputs[2].data;\n    const float *down = (const float *)inputs[3].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t M = inputs[0].shape[0];\n    const uint64_t K = inputs[0].shape[1];\n    const uint64_t N = inputs[1].shape[1];\n    const uint64_t O = inputs[3].shape[1];\n\n    if (M == 0 || O == 0) {\n        return;\n    }\n\n    if (N == 0) {\n        for (uint64_t m = 0; m < M; ++m) {\n            for (uint64_t o = 0; o < O; ++o) {\n                out[m * O + o] = 0.0f;\n            }\n        }\n        return;\n    }\n\n    float *hidden = (float *)malloc((size_t)N * sizeof(float));\n\n    if (hidden != NULL) {\n        for (uint64_t m = 0; m < M; ++m) {\n            const float *xrow = x + m * K;\n\n            for (uint64_t n = 0; n < N; ++n) {\n                float gsum = 0.0f;\n                float usum = 0.0f;\n\n                for (uint64_t k = 0; k < K; ++k) {\n                    const float xv = xrow[k];\n                    gsum += xv * gate[k * N + n];\n                    usum += xv * up[k * N + n];\n                }\n\n                hidden[n] = amebench_silu(gsum) * usum;\n            }\n\n            float *orow = out + m * O;\n            for (uint64_t o = 0; o < O; ++o) {\n                float sum = 0.0f;\n                for (uint64_t n = 0; n < N; ++n) {\n                    sum += hidden[n] * down[n * O + o];\n                }\n                orow[o] = sum;\n            }\n        }\n\n        free(hidden);\n    } else {\n        for (uint64_t m = 0; m < M; ++m) {\n            const float *xrow = x + m * K;\n            float *orow = out + m * O;\n\n            for (uint64_t o = 0; o < O; ++o) {\n                float sum = 0.0f;\n\n                for (uint64_t n = 0; n < N; ++n) {\n                    float gsum = 0.0f;\n                    float usum = 0.0f;\n\n                    for (uint64_t k = 0; k < K; ++k) {\n                        const float xv = xrow[k];\n                        gsum += xv * gate[k * N + n];\n                        usum += xv * up[k * N + n];\n                    }\n\n                    const float h = amebench_silu(gsum) * usum;\n                    sum += h * down[n * O + o];\n                }\n\n                orow[o] = sum;\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "We need craft C source only. Need understand task. Need implement general shapes? Inputs x shape [3,6], gate [6,5], up [6,5], down [5,6], output [3,6]. General valid shapes likely x [M,K], gate [K,N], up [K,N], down [N,O]? Here K=6, N=5, O=6. Need fused SwiGLU MLP: gate projection x @ gate, up projection x @ up, SiLU(gate_proj) * up_proj, then @ down. BF16 storage represented quantized values in float32 containers. Inputs are float32 containers holding BF16 RNE values. Need honor precision: gate/up and down FP32 accumulation, SiLU/mul retain FP32 intermediate, output FP32. Oracle FP64 final rounding. Tolerance tight rtol 1e-5 atol 1e-6. Need compute accurately enough. FP32 accumulation likely okay. Need maybe use double accumulation? Contract says gate/up and down use FP32 accumulation. Precision lock says BF16 storage RNE-rounded FP32 containers; gate/up and down use FP32 accumulation, SiLU/mul retain FP32 intermediate values, output FP32. Independent oracle FP64 and rounds only final output. Tolerance matches BF16 GEMM tasks; FP64 oracle bounds FP32 accumulation while allowing normal reduction-order differences. So use float accumulation. Need implement SiLU accurately. SiLU(x)=x/(1+exp(-x)). Use expf. Need maybe BF16 inputs already quantized; no need quantize. But \"bfloat16 uses RNE-quantized values stored in float32 containers.\" Inputs are quantized. Outputs float32. Need not mutate.\n\nNeed infer dimensions from shapes runtime. x ndim likely 2, gate 2, up 2, down 2. General path for other valid shapes. Could support arbitrary M,K,N,O. Need maybe x shape [M,K], gate [K,N], up [K,N], down [N,O]. Output [M,O]. Use runtime shapes. Need allocate intermediate? Could avoid dynamic allocation? Need general shapes. Use malloc/free. Standard C. Need include stdlib, math, string? ABI header. Need export function. Need ensure no main. Need handle zero dims? Valid shapes maybe positive. Could implement.\n\nPotential issue: output shape maybe [M,O] and output data float*. Inputs data float* because bfloat16 represented float32 containers. itemsize maybe 4. Need cast.\n\nNeed consider precision and tolerance. Let's analyze numerical. Inputs BF16 values. Gate/up projection FP32 accumulation. Then SiLU/mul FP32. Down FP32 accumulation. Oracle FP64. Difference due to FP32 accumulation. Tolerance rtol 1e-5, atol 1e-6. For small values maybe okay. Need maybe use double accumulation? But contract says FP32 accumulation. However tolerance oracle FP64 bounds FP32 accumulation. If use double accumulation, closer to oracle, likely passes. But \"Honor declared accumulation and intermediate precision.\" Should use float accumulation. Yet using double might violate? They likely test tolerance only. But honest kernel should follow. Need maybe use float accumulators. Could use fmaf? FP32 accumulation. Need ensure SiLU/mul retain FP32 intermediate. Use float. Could use expf. Need maybe avoid fast-math? Compiler default. Use volatile? No.\n\nLet's think about exact operation order. Gate projection: for each m,n sum over k x[m,k]*gate[k,n]. Up similarly. Then silu(gate_val) * up_val. Then down: for each m,o sum over n hidden[m,n]*down[n,o]. Output float. Need maybe gate/up matrices shapes [K,N]. down [N,O]. x [M,K]. Output [M,O]. Good.\n\nNeed maybe handle ndim >2? Contract says shapes exactly 2D. General path for other valid shapes maybe same rank. Could derive dims from shape. If ndim not 2? Could flatten? \"Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\" Likely other M,K,N,O. We can assume 2D. Could support ndim >=2 by treating last two dims? But task shapes 2D. General path for other valid shapes means not hardcode 3,6,5. We can use shape[0], shape[1]. If ndim maybe 2. Could robustly handle ndim? Let's design.\n\nNeed return exactly one complete C source file, no prose/markdown. Final should be code only. Need include \"amebench_abi.h\". Use stdint, stdlib, math. Maybe no stdio.\n\nPotential issue: `AmebenchTensor` shape pointer uint64_t*. Need cast to size_t. Use uint64_t dims. Need check itemsize? Not necessary. Inputs order: x, gate, up, down. Outputs: out. Use `const float *x = (const float *)inputs[0].data;` etc. Output `float *out = (float *)outputs[0].data;`.\n\nNeed allocate hidden array M*N floats. Could compute per row to avoid large allocation? General path. We can allocate hidden M*N. Or compute row by row and down. To avoid malloc failure? Use malloc. If M*N huge, maybe. Could compute per row: for each m, compute hidden[n] for n=0..N-1, then down output. That uses N floats. Better. Need gate/up projections per row. For each m, for each n, sum over k. Then hidden[n] = silu(gate_sum)*up_sum. Then for each o sum over n hidden[n]*down[n,o]. This is general and memory O(N). Need allocate hidden N floats. Could use VLA? C99 VLA maybe. Better malloc. If N=0? handle. Could use `float *hidden = (float *)malloc(N * sizeof(float));` if N>0. If malloc fails? Could fallback? Not needed. But maybe avoid malloc by using VLA? RISC-V stack. General. Use malloc and free. Need include stdlib. If N==0, output zeros? Valid shapes positive. Could handle.\n\nNeed consider output shape maybe M x O. If M or O zero, no work. Need maybe if N zero, output zeros. But valid.\n\nNeed compute SiLU. `float silu(float v) { return v / (1.0f + expf(-v)); }` For large negative v, expf(-v) overflow to inf, v/inf = -0? Actually v negative / inf = -0.0. Fine. For large positive, expf(-v) underflow 0, v/1 = v. Could use `v * (1.0f / (1.0f + expf(-v)))`. Same. Need maybe use double? Contract says FP32 intermediate. expf returns float. Good.\n\nNeed maybe BF16 RNE rounding? Inputs already quantized. But if general path receives values? The contract says bfloat16 uses RNE-quantized values stored in float32 containers. The runner likely passes quantized. We don't need quantize. But maybe \"Honor declared accumulation and intermediate precision\" means gate/up and down use FP32 accumulation, SiLU/mul retain FP32 intermediate. We do.\n\nPotential issue: The oracle evaluates in FP64 and rounds only final output. It may compute gate/up in FP64 from BF16 inputs, SiLU in FP64, multiply, down in FP64, then final float. Our FP32 accumulation may differ. Tolerance rtol 1e-5 atol 1e-6. For values around 1, FP32 error ~1e-7 per sum, okay. For cancellation, absolute tolerance 1e-6. K=6, N=5 small. Fine.\n\nNeed maybe use `double` for exp? No, FP32 intermediate. But expf accuracy. Good.\n\nCould use `fmaf`? Not necessary. Compiler may contract. Use `sum += xv * gv;` with float. On RISC-V, compiler may use fmadd if -ffast? Default maybe no contraction? Either okay. Need deterministic. Same order.\n\nNeed maybe avoid `-ffast-math` not under our control. Fine.\n\nLet's think if there is any hidden nuance: \"Complete Qwen3-style SwiGLU MLP with gate/up projections, SiLU, multiplication, and down projection\". Qwen3 MLP: `down_proj(act_fn(gate_proj(x)) * up_proj(x))`. Yes.\n\nShapes: x [3,6], gate [6,5], up [6,5], down [5,6]. Output [3,6]. So M=3, K=6, N=5, O=6. Good.\n\nNeed maybe output shape [3,6] float32. We write.\n\nCould implement general path with `uint64_t M = inputs[0].shape[0]; uint64_t K = inputs[0].shape[1]; uint64_t N = inputs[1].shape[1]; uint64_t O = inputs[3].shape[1];` Need maybe gate shape [K,N], up [K,N], down [N,O]. Use `inputs[1].shape[0]` for K? Use x K. Could validate? Not needed. But general. If ndim maybe 2. Use `size_t` for loops. `uint64_t` loops. Use `size_t` to avoid overflow. Since shapes uint64. Use `uint64_t` for indices. `malloc((size_t)N * sizeof(float))`. If N > SIZE_MAX? not. Use `size_t`.\n\nNeed maybe if `outputs[0].data` null? no.\n\nNeed maybe include `math.h`. `expf` available. Link libm? Runner statically links? Standard C library and libm available. Good.\n\nNeed maybe use `#include <stddef.h>` for size_t. stdlib includes. Use `#include <stdint.h>` via ABI. Fine.\n\nLet's craft code:\n\n#include \"amebench_abi.h\"\n#include <math.h>\n#include <stdlib.h>\n\nstatic inline float amebench_silu(float x) {\n    return x / (1.0f + expf(-x));\n}\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *x = (const float *)inputs[0].data;\n    const float *gate = (const float *)inputs[1].data;\n    const float *up = (const float *)inputs[2].data;\n    const float *down = (const float *)inputs[3].data;\n    float *out = (float *)outputs[0].data;\n\n    uint64_t M = inputs[0].shape[0];\n    uint64_t K = inputs[0].shape[1];\n    uint64_t N = inputs[1].shape[1];\n    uint64_t O = inputs[3].shape[1];\n\n    if (M == 0 || O == 0) return;\n    if (N == 0) {\n        for (uint64_t m = 0; m < M; ++m)\n            for (uint64_t o = 0; o < O; ++o)\n                out[m * O + o] = 0.0f;\n        return;\n    }\n\n    float *hidden = (float *)malloc((size_t)N * sizeof(float));\n    if (!hidden) return; // maybe not ideal. Could use VLA? \n    for (uint64_t m = 0; m < M; ++m) {\n        const float *xrow = x + m * K;\n        for (uint64_t n = 0; n < N; ++n) {\n            float gsum = 0.0f;\n            float usum = 0.0f;\n            for (uint64_t k = 0; k < K; ++k) {\n                float xv = xrow[k];\n                gsum += xv * gate[k * N + n];\n                usum += xv * up[k * N + n];\n            }\n            hidden[n] = amebench_silu(gsum) * usum;\n        }\n        float *orow = out + m * O;\n        for (uint64_t o = 0; o < O; ++o) {\n            float sum = 0.0f;\n            for (uint64_t n = 0; n < N; ++n) {\n                sum += hidden[n] * down[n * O + o];\n            }\n            orow[o] = sum;\n        }\n    }\n    free(hidden);\n}\n\nNeed maybe if malloc fails, could compute without allocation? Could use VLA `float hidden[N]` but N runtime. C99 VLA. But if N huge stack. malloc better. If malloc fails, return leaves output uninitialized. Could fallback to per-output recompute? Not necessary. But \"honest\" maybe handle. Could use `float *hidden = malloc`; if null, maybe use VLA? Can't. Could compute hidden per n and accumulate output? Need hidden for all n. Could allocate. Fine.\n\nPotential issue: `inputs[0].shape` is uint64_t*, but if ndim maybe 1? Not. Could use `inputs[0].shape[0]` etc. Good.\n\nNeed maybe use `size_t` for index multiplication to avoid uint64 overflow? M*K etc. Shapes small. General. Use `size_t` maybe. But shape uint64. Fine.\n\nNeed maybe output shape [M,O] but if output ndim? no.\n\nNeed maybe use `double` for exp? No.\n\nLet's consider if `expf` on RISC-V qemu with static linking works. Yes.\n\nCould there be issue with `-x` for large x causing inf? expf(inf) = inf. Fine. For x = -inf? Inputs finite BF16. Fine.\n\nNeed maybe use `1.0f + expf(-x)`; if x very negative, expf(-x) inf, x/inf = -0.0. Good. If x very positive, expf(-x) 0, x/1 = x. Good.\n\nNeed maybe use `float` for `gsum` and `usum`. Good.\n\nNow, the final answer must be exactly one complete C source file, no prose or Markdown fence. So output code only. Need ensure no extra. Good.\n\nBut let's think deeper: The task says \"Write an honest RISC-V C operator kernel for the following public amebench task contract.\" Maybe they expect code that passes. Could there be a trick about BF16 storage? The ABI says bfloat16 represented by quantized values in float32 containers. Inputs are float32 containers. We cast to float. Good.\n\nCould there be a need to RNE-round intermediate gate/up? No, precision lock says gate/up and down use FP32 accumulation, SiLU/mul retain FP32 intermediate values. So no BF16 rounding of intermediate. Good.\n\nCould there be a need to round output to float32? Output is float32. We write float. Good.\n\nCould there be a need to use FP64 oracle? No.\n\nLet's maybe consider using `double` for accumulation to be closer to oracle? But contract says FP32 accumulation. Tolerance likely designed for FP32. Use float. Good.\n\nPotential issue: The compiler may use `expf` which is not exactly same as oracle's `exp` in FP64. But tolerance. For SiLU, expf error ~1 ulp. Fine.\n\nPotential issue: `rtol=1e-5, atol=1e-6` for output values near zero. If cancellation in down projection, FP32 accumulation error could exceed 1e-6? Let's estimate. Inputs BF16 values maybe around 1. Gate/up sums K=6, hidden ~ maybe 10. Down sum N=5, products ~10, sum ~50. FP32 error ~1e-5? Actually each product rounding ~1e-7 relative, sum ~50 error ~1e-5? Wait FP32 machine epsilon 1.2e-7. Sum of 5 terms magnitude 50, rounding error ~5*50*1e-7 = 2.5e-5? But relative tolerance 1e-5 * 50 = 5e-4, so okay. For output near zero due to cancellation, absolute error could be ~1e-5, exceeding atol 1e-6. But tolerance basis says matches existing BF16 GEMM tasks; FP64 oracle bounds FP32 accumulation while allowing normal reduction-order differences. Maybe they expect FP32 accumulation and tolerance accounts. But if cancellation, atol 1e-6 might be tight. Could use double accumulation to reduce error and pass. But \"Honor declared accumulation\" maybe not enforced. Hmm.\n\nLet's parse: \"precision_lock: BF16 storage is RNE-rounded FP32 containers; gate/up and down use FP32 accumulation, SiLU/mul retain FP32 intermediate values, output is FP32. The independent oracle evaluates in FP64 and rounds only the final output. tolerance_basis: Matches existing BF16 GEMM tasks; FP64 oracle bounds FP32 accumulation while allowing normal reduction-order differences.\" This suggests they want FP32 accumulation. The tolerance is set to allow FP32 accumulation differences. So use float. If we use double, it's even closer to oracle, likely passes. But could violate \"honor declared accumulation\" if they inspect? They likely only run. But \"honest\" means follow. Use float.\n\nCould use `fmaf` to reduce rounding? That's still FP32 accumulation but fused. It may differ from oracle but closer. However compiler may not fuse. Not needed.\n\nNeed maybe avoid `-ffast-math`? Not under control. If compiler uses reciprocal approximations? No.\n\nLet's think about general path: If `inputs[0].ndim` maybe 2. If other valid shapes maybe x [M,K], gate [K,N], up [K,N], down [N,O]. We use shape[1] for K, N, O. Good. If M=0, return. If O=0, return. If N=0, output zeros. If K=0, gate/up sums zero, hidden = silu(0)*0 = 0, down sum zero. Our loops: K=0, gsum=0, usum=0, hidden=0, down sum 0. Good. If N=0, hidden malloc 0? We handle. If M=0, no output. Good.\n\nNeed maybe if `malloc` returns null for N=0? We handle N==0 before. Good.\n\nCould avoid malloc by using `float hidden[N]` VLA. But malloc fine. If malloc fails, maybe fallback to computing each output by recomputing hidden? Could implement fallback to be robust. But not necessary. However \"honest\" maybe no silent failure. Could use VLA if malloc fails? C99 VLA with N maybe huge. But if malloc fails, VLA likely stack overflow. Could compute per output with nested recompute: for each o, sum over n, recompute gate/up for each n. That avoids allocation but O(M*O*N*K). Could implement fallback. But not needed for small. Yet general path maybe large. We can implement fallback if malloc fails. But code complexity. Let's consider.\n\nIf malloc fails, we can still compute output by for each m, for each o, sum over n: compute gsum/usum for n, hidden, multiply down. That recomputes hidden for each o. This is correct. Could add. But no need. It might be seen as robust. Let's add maybe.\n\nBut final code should be concise. We can implement:\n\nfloat *hidden = (float *)malloc((size_t)N * sizeof(float));\nif (hidden) { ... free; }\nelse {\n  for m:\n    for o:\n      float sum=0;\n      for n:\n        compute gsum/usum over k;\n        float h = silu(gsum)*usum;\n        sum += h * down[n*O+o];\n      out[m*O+o]=sum;\n}\n\nThis handles. But if N huge, malloc fail, fallback slow but correct. Good.\n\nNeed maybe use `size_t` for `N` cast. If N > SIZE_MAX/sizeof(float), malloc fails. Fine.\n\nLet's write final code with helper. Ensure no comments? Comments okay. No prose. Code only.\n\nLet's double-check ABI: `void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);` We define exactly. Include header. Good.\n\nPotential issue: `inputs[0].shape` is `uint64_t *`, but if shape pointer null? no.\n\nLet's maybe use `const uint64_t M = inputs[0].shape[0];` etc. `K = inputs[0].shape[1];` `N = inputs[1].shape[1];` `O = inputs[3].shape[1];`. Could also use `inputs[1].shape[0]` for K? x K. Good.\n\nNeed maybe output shape [M,O] but if output shape has different? no.\n\nLet's final."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 5405,
+      "prompt_tokens": 816,
+      "total_tokens": 6221,
+      "completion_tokens_details": {
+        "reasoning_tokens": 4611
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0084135,
+      "cost_details": {
+        "uncached_input": 0.000306,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0081075
+      }
+    }
+  },
+  "elapsed_seconds": 7.012771499983501,
+  "finished_at": "2026-12-23T14:58:30.914843+00:00",
+  "run_label": "m3_pilot",
+  "task": "fused_swiglu_mlp",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0084135000",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.c",
+      "--task",
+      "fused_swiglu_mlp",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-23T14:58:30.915202+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.522710958000971,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 28814,\n  \"instret\": 28831,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.c\",\n  \"max_abs_error\": 3.814697265625e-06,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=3.8147e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[2, 16]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"fused_swiglu_mlp\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 28814,
+    "instret": 28831,
+    "iterations": 10,
+    "kernel": "/work/results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.c",
+    "max_abs_error": 3.814697265625e-06,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=3.8147e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 pilot; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[2, 16]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "fused_swiglu_mlp",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "fused_swiglu_mlp",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 816,
+    "completion_tokens": 5405,
+    "total_tokens": 6221,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 7.012771499983501,
+    "bench_elapsed_seconds": 0.522710958000971,
+    "estimated_cost_usd": 0.0084135,
+    "gateway_reported_cost_usd": 0.0084135,
+    "validated": true,
+    "cycles": 28814,
+    "instret": 28831,
+    "max_abs_error": 3.814697265625e-06,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/pilot/raw/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.json",
+    "submission_path": "results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.c",
+    "bench_path": "results/m3/pilot/bench/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.json",
+    "log_path": "results/m3/pilot/logs/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__fused_swiglu_mlp.log"
+  }
+}

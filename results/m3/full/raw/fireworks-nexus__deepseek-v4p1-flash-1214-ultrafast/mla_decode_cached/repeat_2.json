@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-25T03:25:17.744936+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: mla_decode_cached\nop: mla_decode_cached\ndescription: Cached MLA-shaped decode attention with 192-wide Q/K, independent 128-wide\n  V, and per-request lengths\ntrack: general\nparameters:\n  qk_width: 192\n  value_width: 128\n  scale: inverse_sqrt_192\n  qk_rope: preapplied\ninputs:\n- name: q\n  shape:\n  - 2\n  - 4\n  - 1\n  - 8\n  dtype: float32\n- name: k_cache\n  shape:\n  - 2\n  - 7\n  - 4\n  - 8\n  dtype: float32\n- name: v_cache\n  shape:\n  - 2\n  - 7\n  - 4\n  - 4\n  dtype: float32\n- name: sequence_lengths\n  shape:\n  - 2\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 2\n  - 4\n  - 1\n  - 4\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q/K/V cache are FP32 and Q/K already contain their nope+rope components.\n  For each request only cache rows [0,sequence_lengths[b]) participate. Dot products\n  and stable softmax use scale=1/sqrt(q.shape[-1]) (192 at full shape), V width is\n  independent (128 at full shape), accumulation/output are FP32.\ntolerance_basis: Existing flash_mla tolerance, with explicit length and independent\n  value-width cases; no NaN-masking is permitted.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-197a13f1",
+    "created": 1798169118,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n#include <math.h>\n#include <stdint.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *q = (const float *)inputs[0].data;\n    const float *k_cache = (const float *)inputs[1].data;\n    const float *v_cache = (const float *)inputs[2].data;\n    const int32_t *sequence_lengths = (const int32_t *)inputs[3].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t B = inputs[0].shape[0];\n    const uint64_t Hq = inputs[0].shape[1];\n    const uint64_t Sq = inputs[0].shape[2];\n    const uint64_t Dqk = inputs[0].shape[3];\n\n    const uint64_t L = inputs[1].shape[1];\n    const uint64_t Hkv = inputs[1].shape[2];\n\n    const uint64_t Dv = inputs[2].shape[3];\n\n    const float scale = (Dqk > 0) ? (1.0f / sqrtf((float)Dqk)) : 0.0f;\n\n    for (uint64_t b = 0; b < B; ++b) {\n        int32_t raw_len = sequence_lengths[b];\n        uint64_t len = (raw_len > 0) ? (uint64_t)raw_len : 0;\n        if (len > L) {\n            len = L;\n        }\n\n        for (uint64_t h = 0; h < Hq; ++h) {\n            uint64_t kvh;\n            if (Hkv == Hq) {\n                kvh = h;\n            } else if (Hkv == 1) {\n                kvh = 0;\n            } else if (Hkv > 0 && (Hq % Hkv) == 0) {\n                kvh = h / (Hq / Hkv);\n            } else if (Hkv > 0) {\n                kvh = h % Hkv;\n            } else {\n                kvh = 0;\n            }\n\n            for (uint64_t s = 0; s < Sq; ++s) {\n                const uint64_t q_base =\n                    (((uint64_t)b * Hq + h) * Sq + s) * Dqk;\n                const float *q_vec = q + q_base;\n\n                const uint64_t out_base =\n                    (((uint64_t)b * Hq + h) * Sq + s) * Dv;\n                float *out_vec = out + out_base;\n\n                if (len == 0 || Hkv == 0) {\n                    for (uint64_t dv = 0; dv < Dv; ++dv) {\n                        out_vec[dv] = 0.0f;\n                    }\n                    continue;\n                }\n\n                float max_score = -INFINITY;\n\n                for (uint64_t t = 0; t < len; ++t) {\n                    const uint64_t k_base =\n                        (((uint64_t)b * L + t) * Hkv + kvh) * Dqk;\n                    const float *k_vec = k_cache + k_base;\n\n                    float dot = 0.0f;\n                    for (uint64_t d = 0; d < Dqk; ++d) {\n                        dot += q_vec[d] * k_vec[d];\n                    }\n\n                    const float score = dot * scale;\n                    if (score > max_score) {\n                        max_score = score;\n                    }\n                }\n\n                float sum = 0.0f;\n                for (uint64_t dv = 0; dv < Dv; ++dv) {\n                    out_vec[dv] = 0.0f;\n                }\n\n                for (uint64_t t = 0; t < len; ++t) {\n                    const uint64_t k_base =\n                        (((uint64_t)b * L + t) * Hkv + kvh) * Dqk;\n                    const float *k_vec = k_cache + k_base;\n\n                    float dot = 0.0f;\n                    for (uint64_t d = 0; d < Dqk; ++d) {\n                        dot += q_vec[d] * k_vec[d];\n                    }\n\n                    const float score = dot * scale;\n                    const float weight = expf(score - max_score);\n                    sum += weight;\n\n                    const uint64_t v_base =\n                        (((uint64_t)b * L + t) * Hkv + kvh) * Dv;\n                    const float *v_vec = v_cache + v_base;\n\n                    for (uint64_t dv = 0; dv < Dv; ++dv) {\n                        out_vec[dv] += weight * v_vec[dv];\n                    }\n                }\n\n                const float inv_sum = 1.0f / sum;\n                for (uint64_t dv = 0; dv < Dv; ++dv) {\n                    out_vec[dv] *= inv_sum;\n                }\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "We need output exactly C source no prose. Need implement general shapes matching contract. Need understand tensor dims.\n\nInputs:\nq shape [2,4,1,8]? Wait parameters qk_width 192, value_width 128, but public shapes shown [2,4,1,8] and k [2,7,4,8], v [2,7,4,4], out [2,4,1,4]. Huh shapes last dims 8 and 4, not 192/128. Maybe public shape scaled? Contract says qk_width 192, value_width 128, but YAML shapes 8 and 4. Contradiction? Need use runtime shapes general. Description says 192-wide Q/K independent 128-wide V at full shape. Public shapes maybe compressed? Let's parse dimensions.\n\nq: [2,4,1,8] = batch 2, heads? 4, seq q 1, dim 8. k_cache: [2,7,4,8] = batch 2, cache len 7, kv heads? 4, dim 8. v_cache [2,7,4,4] = batch 2, cache len 7, kv heads 4, value dim 4. out [2,4,1,4] = batch 2, heads 4, q seq 1, value dim 4. sequence_lengths [2].\n\nSo qk_width runtime = q.shape[3] = 8 in public, full 192 maybe hidden. value_width = v.shape[3] = 4 public, full 128. Number heads = q.shape[1] = 4, k/v head count = k.shape[2] = 4. q seq = q.shape[2] = 1. batch = q.shape[0] = 2. cache capacity = k.shape[1] = 7. sequence_lengths per batch.\n\nNeed implement MLA-shaped decode attention. Need infer exact semantics. Q shape [B, H, S_q?, D_qk], K cache [B, L, H_kv?, D_qk], V [B, L, H_kv?, D_v], out [B,H,S_q,D_v]. Here H=4, H_kv=4. Could be MQA? MLA usually latent? But contract says qk_width 192, value_width 128, independent. q/k shape last dims. Need general path for valid shapes. Need handle head mapping if H != H_kv? Public equal. \"MLA-shaped decode attention\" maybe q heads and kv heads? Need determine. q shape [2,4,1,8], k [2,7,4,8], v [2,7,4,4]. So head dimension 4 both. Could be each head independent. General valid shapes maybe H_q and H_kv? Need support broadcast if H_kv=1 or divides H_q? Need think.\n\nTask contract says \"Cached MLA-shaped decode attention with 192-wide Q/K, independent 128-wide V, and per-request lengths\". MLA decode attention typically DeepSeek MLA: q shape [batch, seq, heads, qk_dim]? K cache maybe [batch, seq, kv_heads, qk_dim]? V independent. Here q [2,4,1,8] maybe [batch, heads, q_len, dim]? k [2,7,4,8] [batch, cache_len, heads, dim]. v [2,7,4,4]. out [2,4,1,4]. So q layout B,H,S,D; k/v B,L,H,D. Yes.\n\nNeed implement stable softmax over cache rows [0, seq_len[b]) for each batch and head. Dot q[b,h,0,d] * k[b,t,h,d] * scale. scale = 1/sqrt(q.shape[-1]) = 1/sqrt(D_qk). Then softmax over t. Then weighted sum v[b,t,h,dv]. Output out[b,h,0,dv]. Accum FP32. No NaN masking. Need handle sequence_lengths maybe 0? \"no NaN-masking permitted\" means only valid rows participate; if length 0? Softmax empty undefined. Probably lengths >=1. Could handle 0 by output zeros? But no NaN masking maybe not needed. Need deterministic.\n\nNeed write C source. Include amebench_abi.h, math.h, stdint.h, maybe stddef. Use float pointers. sequence_lengths int32. Need runtime shapes. Need not hardcode. Need general path for other valid shapes. Need consider q seq dimension maybe >1? Contract says decode, q shape [B,H,1,D]. General valid shapes maybe q.shape[2] could be 1 only? \"Use runtime tensor shapes and implement a general path for other valid shapes.\" Could support q_seq >1 by looping over q positions, but k cache is shared and attention for each q position? In decode attention, q seq likely 1. But general path can loop q_len. Need output shape [B,H,S_q,Dv]. For each q position, attend to cache rows [0, len). That is straightforward. Need ensure q indexing layout [B,H,S,D]. k [B,L,Hkv,D]. v [B,L,Hkv,Dv]. out [B,H,S,Dv].\n\nNeed head mapping. If H_q == H_kv, direct. If H_kv == 1, broadcast. If H_q % H_kv == 0, group? In GQA, q heads grouped by kv head: kv_head = h / (H_q/H_kv) or h % H_kv? Standard GQA: q heads divided into groups, each group maps to one kv head, usually h // group_size. But could be h % H_kv? Need choose. Public equal so irrelevant. General valid shapes maybe H_kv=1. We can support both? If H_kv == H_q direct. If H_kv == 1 broadcast. If H_q % H_kv == 0, use h / (H_q/H_kv). That's standard. If H_kv % H_q? Maybe not. Could fallback h % H_kv. But no need.\n\nNeed consider dtype: all float32 except sequence_lengths int32. itemsize maybe 4. Use float*. No bfloat16. Need maybe check itemsize? Not necessary.\n\nNeed stable softmax. For each (b,h,s), compute max over t in [0,len). Then sum exp(score - max). Then weighted sum v. Could do two passes or online softmax. Two passes simpler. Need avoid storing scores? Could compute max pass, then sum and weighted sum pass. That's O(2*L*D). Fine. Or online. Need deterministic. Use expf. Scale = 1.0f / sqrtf((float)D_qk). Dot accumulation float. Contract says accumulation/output FP32. Use float accum. Could use double? No, must FP32 accumulation. Use float. Compiler may use FMA? Fine. Need ensure no NaN masking. Only t < len. If len <=0, maybe output zeros? But \"no NaN-masking is permitted\" means don't set invalid scores to -inf? We only loop valid. If len=0, softmax undefined. Could output 0 to avoid NaN? But maybe not tested. \"For each request only cache rows [0,sequence_lengths[b]) participate.\" If length 0, no rows, output maybe zero? But no NaN-masking means don't use -inf for invalid. We can handle len<=0 by zero output. Is that violating? Probably not. But maybe sequence_lengths always >=1. We can include.\n\nNeed consider sequence_lengths shape [B]. int32_t* lengths = (int32_t*)inputs[3].data. Need clamp to cache capacity? Contract says only rows [0, len) participate. If len > L? Valid shapes likely len <= L. Could clamp to L to avoid OOB? But if invalid, not needed. Better clamp? \"only cache rows [0,sequence_lengths[b]) participate\" if len > L impossible. Clamping would alter. But safe. Use int len = lengths[b]; if len > L len = L? Hmm. Valid contract likely len <= L. Could not clamp. But to avoid OOB in general, clamp to L. But if len > L, no valid rows beyond cache. Not tested. Use if (len > L) len = L. If len < 0 len=0.\n\nNeed output shape. out shape [B,H,S,Dv]. Use out.data. Need zero output? We write all elements. For each b,h,s,dv. If len<=0, set 0.0f. If Dv maybe 0? no.\n\nNeed include math.h. Use sqrtf, expf. Maybe compile with -lm? Runner links libm. Fine.\n\nNeed maybe use restrict? Not necessary. Need avoid variable length arrays? Could use no VLA. We don't need scores array. Two passes. For each q vector, compute max. Then sum and weighted sum. Weighted sum needs accumulate over t and dv. We can loop t, compute score, weight, then for dv accumulate out[dv] += weight * v. Need initialize out to 0. Then divide by sum. This is two passes: first max, second sum and weighted. Good. For each t in second pass compute dot again. Could compute score once and store? No VLA. Recompute. Fine.\n\nNeed careful indexing:\nq shape [B, Hq, Sq, Dqk]. q index = (((b*Hq + h)*Sq + s)*Dqk + d).\nk shape [B, L, Hkv, Dqk]. k index = (((b*L + t)*Hkv + kvh)*Dqk + d).\nv shape [B, L, Hkv, Dv]. v index = (((b*L + t)*Hkv + kvh)*Dv + dv).\nout shape [B, Hq, Sq, Dv]. out index = (((b*Hq + h)*Sq + s)*Dv + dv).\n\nNeed get shapes from tensors. q.ndim should 4. k.ndim 4. v.ndim 4. out.ndim 4. sequence_lengths ndim 1. Use uint64_t. Cast to size_t? Use uint64_t for indices. On riscv64 64-bit. Use size_t. Need avoid overflow? Fine.\n\nNeed maybe handle q shape order? The YAML says q shape [2,4,1,8]. We assume [B,H,S,D]. Could there be alternative interpretation [B,S,H,D]? Let's verify with k [2,7,4,8] and v [2,7,4,4]. If q [B,H,S,D] = [2,4,1,8], k [B,L,H,D] = [2,7,4,8], out [B,H,S,Dv] = [2,4,1,4]. This matches. If q [B,S,H,D] = [2,4,1,8] then S=4, H=1, k H=4 mismatch. So definitely [B,H,S,D]. Good.\n\nNeed maybe \"MLA-shaped\" means q/k head dim 192, v 128. Public shapes 8/4 are scaled. Runtime shapes. Good.\n\nNeed output exactly one complete C source file, no prose or Markdown fence. So final should be code only. Need ensure no extra text. Let's craft.\n\nPotential issue: \"Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\" We use runtime shapes. Good.\n\nNeed maybe use `#include \"amebench_abi.h\"` and standard headers. Export `void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)`. No main. Good.\n\nLet's think about precision. Dot product accumulation FP32. `float dot = 0.0f; dot += qv * kv;` Compiler may contract to FMA, still FP32. Softmax expf returns float? expf is float. `float w = expf(score - max_score);` sum float. Weighted sum float. Divide by sum. Good. Scale `1.0f / sqrtf((float)Dqk)`. If Dqk=0? no. Could guard. Use `float scale = (Dqk > 0) ? 1.0f / sqrtf((float)Dqk) : 0.0f;`.\n\nNeed stable softmax: max_score initialized to -INFINITY? Use `-3.402823466e+38F` or `-INFINITY`. `-INFINITY` from math.h. If len>0, first score sets max. Could initialize to `-INFINITY`. No NaN masking. Fine. If len=0, skip. For second pass, sum=0. If sum > 0.0f divide. If sum==0? exp(score-max) at least one =1, so sum>=1. Unless NaN. Fine.\n\nNeed handle `sequence_lengths` maybe int32. Use `const int32_t *seq_lens = (const int32_t *)inputs[3].data;`. Inputs order: q, k_cache, v_cache, sequence_lengths. Outputs: out. Good.\n\nNeed maybe `inputs[0].data` etc. Use `const float *q = (const float *)inputs[0].data;`. Since inputs not mutate. Good.\n\nNeed head mapping. Let's implement:\n```\nuint64_t kvh;\nif (Hkv == Hq) kvh = h;\nelse if (Hkv == 1) kvh = 0;\nelse if (Hq % Hkv == 0) kvh = h / (Hq / Hkv);\nelse kvh = h % Hkv;\n```\nBut if Hkv > Hq? fallback h % Hkv. Fine. Need ensure kvh < Hkv. If Hkv==0? no. Could guard. If Hkv==0, skip? Not needed. But general. Use `if (Hkv == 0) continue;`? Output zero. But valid shapes have >0.\n\nNeed loop order. For b, h, s. For each, compute. Could optimize by precomputing q pointer. Fine.\n\nNeed maybe q seq dimension `Sq = q_shape[2]`. Output shape same. Good.\n\nNeed `Dv = v_shape[3]`. Output last dim should equal Dv. Use out shape? Use Dv from v. Good.\n\nNeed `L = k_shape[1]`. v shape[1] should same. Use L from k. Good.\n\nNeed `B = q_shape[0]`. k shape[0] same. Good.\n\nNeed `Hq = q_shape[1]`, `Hkv = k_shape[2]`. Good.\n\nNeed `Dqk = q_shape[3]`. k shape[3] same. Good.\n\nNeed maybe q shape[2] = 1. Good.\n\nNeed output pointer indexing. Use `size_t` or `uint64_t`. On 64-bit, `uint64_t` fine. Use `uint64_t` for all. Multiplication. `uint64_t out_base = (((uint64_t)b * Hq + h) * Sq + s) * Dv;`. Good.\n\nNeed `const float *q_vec = q + (((uint64_t)b * Hq + h) * Sq + s) * Dqk;`. Good.\n\nNeed k base for t: `(((uint64_t)b * L + t) * Hkv + kvh) * Dqk`. v base similar. Good.\n\nNeed maybe `len` as uint64_t after clamp. `int32_t raw_len = seq_lens[b]; uint64_t len = raw_len > 0 ? (uint64_t)raw_len : 0; if (len > L) len = L;`. Good.\n\nNeed if len==0: set out vector to 0.0f. Use loop dv. Good.\n\nNeed compute max:\n```\nfloat max_score = -INFINITY;\nfor (uint64_t t=0; t<len; ++t) {\n  const float *k_vec = k + ...;\n  float dot = 0.0f;\n  for (uint64_t d=0; d<Dqk; ++d) dot += q_vec[d] * k_vec[d];\n  float score = dot * scale;\n  if (score > max_score) max_score = score;\n}\n```\nThen second:\n```\nfloat sum = 0.0f;\nfor (dv) out_vec[dv] = 0.0f;\nfor t:\n  dot...\n  float w = expf(dot*scale - max_score);\n  sum += w;\n  const float *v_vec = ...\n  for dv: out_vec[dv] += w * v_vec[dv];\nfloat inv_sum = 1.0f / sum;\nfor dv: out_vec[dv] *= inv_sum;\n```\nThis is stable. Note if max_score is -INFINITY? len>0 so no. If score NaN? no.\n\nPotential issue: `expf` may be slow but fine. Could use `expf`. Need include math.h. `-INFINITY` macro. Good.\n\nNeed maybe use `float` for `scale`. `sqrtf`. Good.\n\nNeed maybe `Dqk` is uint64_t, cast to float. If huge > float precision? no.\n\nNeed maybe `out` shape could have different Sq? Use q Sq. Good.\n\nNeed maybe `sequence_lengths` shape [B] but if B > shape? Use q B. Good.\n\nNeed maybe `inputs[3].data` is int32. Good.\n\nNeed no `main`. Good.\n\nLet's consider if there is any hidden requirement about \"no NaN-masking is permitted\". Our code doesn't mask invalid rows with -inf; it only loops valid rows. Good. If len=0 we output zeros, not NaN. Fine.\n\nNeed maybe \"bfloat16 uses RNE-quantized values stored in float32 containers. Honor declared accumulation and intermediate precision.\" Not relevant, all float32. Good.\n\nNeed maybe \"C/RVV submission contract\" says scalar C acceptable. Good.\n\nNeed final code only. Ensure no markdown. Let's produce."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 5060,
+      "prompt_tokens": 906,
+      "total_tokens": 5966,
+      "completion_tokens_details": {
+        "reasoning_tokens": 3965
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 776
+      },
+      "cost": 0.00764457,
+      "cost_details": {
+        "uncached_input": 4.875e-05,
+        "cache_read": 5.819999999999999e-06,
+        "cache_write": 0.0,
+        "output": 0.0075899999999999995
+      }
+    }
+  },
+  "elapsed_seconds": 5.730920624977443,
+  "finished_at": "2026-12-25T03:25:23.475853+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "mla_decode_cached",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0076445700",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.c",
+      "--task",
+      "mla_decode_cached",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T03:25:23.477566+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.5700188750051893,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 31391,\n  \"instret\": 31404,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.c\",\n  \"max_abs_error\": 5.960464477539063e-08,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=5.96046e-08). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[2, 4, 1, 4]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"mla_decode_cached\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 31391,
+    "instret": 31404,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.c",
+    "max_abs_error": 5.960464477539063e-08,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=5.96046e-08). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[2, 4, 1, 4]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "mla_decode_cached",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "mla_decode_cached",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 906,
+    "completion_tokens": 5060,
+    "total_tokens": 5966,
+    "cached_prompt_tokens": 776,
+    "gateway_elapsed_seconds": 5.730920624977443,
+    "bench_elapsed_seconds": 0.5700188750051893,
+    "estimated_cost_usd": 0.00764457,
+    "gateway_reported_cost_usd": 0.00764457,
+    "validated": true,
+    "cycles": 31391,
+    "instret": 31404,
+    "max_abs_error": 5.960464477539063e-08,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mla_decode_cached/repeat_2.log",
+    "repeat": 2
+  }
+}

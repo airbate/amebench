@@ -1,0 +1,140 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T14:58:39.320291+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: flash_attention_causal_gqa_online\nop: flash_attention_causal_gqa_online\ndescription: Causal grouped-query attention with stable online-softmax semantics and\n  FP32 accumulation\ntrack: general\nparameters:\n  causal: true\n  scale: inverse_sqrt_head_dim\n  all_masked_rows: forbidden\n  algorithm: online_softmax\ninputs:\n- name: q\n  shape:\n  - 1\n  - 4\n  - 5\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 4\n  - 5\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q/K/V are FP32; dot products, running max/sum, rescaling, and V accumulation\n  are FP32; output FP32. Query row i attends only to 0..i, scale=1/sqrt(head_dim),\n  KV head=head//(H/Hkv). Every row has at least its diagonal token, so all-masked\n  rows are illegal rather than silently converted from NaN.\ntolerance_basis: Matches existing stable-attention tasks; large-magnitude precision\n  inputs expose missing running rescale and overflow.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-71aa026a",
+    "created": 1798037919,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n#include <math.h>\n#include <stdlib.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *q = (const float *)inputs[0].data;\n    const float *k = (const float *)inputs[1].data;\n    const float *v = (const float *)inputs[2].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t B = inputs[0].shape[0];\n    const uint64_t H = inputs[0].shape[1];\n    const uint64_t Lq = inputs[0].shape[2];\n    const uint64_t D = inputs[0].shape[3];\n    const uint64_t Hkv = inputs[1].shape[1];\n    const uint64_t Lk = inputs[1].shape[2];\n\n    if (D == 0 || Hkv == 0 || H < Hkv) {\n        return;\n    }\n\n    const uint64_t group = H / Hkv;\n    const float scale = 1.0f / sqrtf((float)D);\n\n    float *acc = (float *)malloc((size_t)D * sizeof(float));\n    if (acc == NULL) {\n        return;\n    }\n\n    for (uint64_t b = 0; b < B; ++b) {\n        for (uint64_t h = 0; h < H; ++h) {\n            const uint64_t kvh = h / group;\n            const float *kbase = k + ((b * Hkv + kvh) * Lk) * D;\n            const float *vbase = v + ((b * Hkv + kvh) * Lk) * D;\n\n            for (uint64_t i = 0; i < Lq; ++i) {\n                const float *qrow = q + (((b * H + h) * Lq + i) * D);\n                float *orow = out + (((b * H + h) * Lq + i) * D);\n\n                for (uint64_t d = 0; d < D; ++d) {\n                    acc[d] = 0.0f;\n                }\n\n                float m = -INFINITY;\n                float l = 0.0f;\n\n                uint64_t limit = i + 1;\n                if (limit > Lk) {\n                    limit = Lk;\n                }\n\n                for (uint64_t j = 0; j < limit; ++j) {\n                    const float *krow = kbase + j * D;\n                    const float *vrow = vbase + j * D;\n\n                    float dot = 0.0f;\n                    for (uint64_t d = 0; d < D; ++d) {\n                        dot += qrow[d] * krow[d];\n                    }\n\n                    const float score = dot * scale;\n\n                    if (score > m) {\n                        const float alpha = expf(m - score);\n                        l = l * alpha + 1.0f;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            acc[d] = acc[d] * alpha + vrow[d];\n                        }\n                        m = score;\n                    } else {\n                        const float p = expf(score - m);\n                        l += p;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            acc[d] += p * vrow[d];\n                        }\n                    }\n                }\n\n                const float inv_l = 1.0f / l;\n                for (uint64_t d = 0; d < D; ++d) {\n                    orow[d] = acc[d] * inv_l;\n                }\n            }\n        }\n    }\n\n    free(acc);\n}",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly C source no prose/fence. Need craft honest general kernel. Need understand shapes: q [B,H,L,D], k/v [B,Hkv,L,D], out same q. Causal, GQA. FP32. Need online softmax stable. Runtime shapes. Need include math, float. Need avoid all masked? Causal row i attends 0..i, L maybe. General valid shapes. Need handle D maybe arbitrary, L. Scale inverse sqrt head_dim. Need FP32 accumulation. Need ensure no NaN. Need output deterministic.\n\nNeed consider ABI shape pointers. Inputs order q,k,v. outputs out. Use float*. Need maybe itemsize? Declared float32. General path other valid shapes. Could use shape. Need maybe B,H,L,D from q; Hkv from k; K length maybe same? Contract shapes likely same L. Causal query row i attends keys 0..i. If K length differs? General valid shapes maybe q L and k L? Causal requires key positions <= query position. Could use q_len and kv_len; attend j <= i and j < kv_len. If i >= kv_len, attends all kv. But all masked forbidden; if kv_len 0 invalid. We can implement min(i+1, kv_len). Need GQA mapping kv_head = h / (H/Hkv). H divisible Hkv. Need B maybe k batch same. Use q shape [B,H,Lq,D], k [B,Hkv,Lk,D]. v same. Output [B,H,Lq,D]. Need scale = 1/sqrt(D). D >0. Use sqrtf? Standard libm. Could use 1.0f / sqrtf((float)D). Precision: dot products FP32. C float operations may be promoted? In C, float arithmetic usually float? Actually operands float, result float (except variadic). Compiler may use excess precision? RISC-V no x87. Fine. Need stable online softmax.\n\nAlgorithm per query row:\nm = -INFINITY; l=0; acc[d]=0.\nfor j=0..limit-1:\n dot = sum_d q[d]*k[j,d] in float. score = dot * scale.\n if score > m:\n   alpha = expf(m - score) (if m -inf? expf(-inf)=0; but first score > -inf true, m-score = -inf, expf(-inf)=0)\n   l = l*alpha + 1? Wait online update: new m = max(m, score); l = l*exp(m_old - m_new) + exp(score - m_new). If score > m, m_new=score, alpha=exp(m_old-score), l = l*alpha + 1. acc = acc*alpha + v[j].\n else:\n   p = expf(score - m); l += p; acc += p*v.\nAt end out = acc / l. This is stable. Need if m remains -inf? limit >=1 for valid causal. If Lq maybe 0 no rows. If kv_len 0 invalid. Could guard l > 0 else output 0? Contract all masked forbidden, but robust. \"all-masked rows are illegal rather than silently converted from NaN.\" We shouldn't silently convert? But valid inputs no all masked. Could if limit <=0 set out 0? That might violate? Better not needed. But avoid NaN? They say all-masked rows forbidden. We can assume. Could guard to avoid UB? If l==0, maybe output 0? But \"illegal rather than silently converted from NaN\" means don't mask all rows. Our causal always diagonal if Lk >= Lq? If Lk maybe less than Lq, rows beyond Lk all masked. Valid contract likely Lk=Lq. General path maybe assume Lk >= Lq? Hmm. We can implement limit = min(i+1, Lk). If limit==0, no valid. Could set out 0? That silently converts. But no such valid. Maybe leave? Better to not produce NaN? The contract says all-masked rows are forbidden, so no need. But if Lk=0, output? Not valid. We can guard l==0 output 0 to avoid division by zero, but that is silent conversion. However only invalid. Fine.\n\nNeed consider expf and -INFINITY. Include math.h, float.h? Use -INFINITY from math.h. Could use -FLT_MAX? Stable. Use -INFINITY. expf(-INFINITY) returns 0. Need if score NaN? Inputs valid. Could use if (score > m) else. If score == m, p=expf(0)=1. Good.\n\nNeed maybe use double for scale? Precision lock says scale inverse sqrt head_dim; dot products FP32. Scale maybe computed float. Use float scale = 1.0f / sqrtf((float)D). sqrtf returns float. Good.\n\nNeed output shape maybe use outputs[0].data. Need not mutate. Need maybe use restrict? Not necessary. Need compile C. Need include stdint? ABI includes. Include math.h, stddef? Use uint64_t. Need loops with uint64_t or size_t. Use uint64_t. Index calculations. Need avoid overflow? Shapes small. Use size_t maybe. Use uint64_t. Pointer arithmetic with uint64_t okay. Need cast.\n\nPotential issue: `AmebenchTensor` shape is uint64_t*. Need read q.shape[0..3]. If ndim maybe 4. Contract. General path for other valid shapes? \"Use runtime tensor shapes and implement a general path for other valid shapes.\" Means don't hardcode. We can assume 4D per contract. Could handle ndim? The op shape is 4D. General path for other valid shapes means other B,H,L,D. Fine.\n\nNeed maybe use `const float *q = (const float *)inputs[0].data;` etc. Output `float *out = (float *)outputs[0].data;`.\n\nNeed compute strides:\nq index = (((b*H + h)*Lq + i)*D + d)\nk index = (((b*Hkv + kvh)*Lk + j)*D + d)\nv same.\nout index = (((b*H + h)*Lq + i)*D + d)\n\nNeed GQA group size = H / Hkv. kvh = h / group. If Hkv maybe 0 invalid. Use uint64_t group = H / Hkv. If H not divisible? valid. Could compute `h / (H / Hkv)`. If Hkv > H? invalid. Use group. Need maybe H/Hkv integer. Good.\n\nNeed online softmax per row. Need acc array. D runtime. Cannot VLA? C99 VLA allowed? RISC-V compiler likely gcc. But single-file C maybe C11? VLA optional. Could allocate with malloc? Standard C library available. But avoid dynamic? D could be large. We can use VLA `float acc[D];` but D runtime and maybe stack. Or malloc. Need no memory leak. Use malloc/free. But if D huge, malloc. However per row malloc expensive. Could allocate once per kernel for D. Use `float *acc = (float *)malloc((size_t)D * sizeof(float));` and free. Need include stdlib.h. If malloc fails? Could fallback? Not needed. But maybe D small. Could use VLA. Better malloc once. Need if D==0? invalid. If malloc null return? Could. But output? Not. Use `if (!acc) return;` maybe. But no. Could use VLA to avoid malloc. But stack D maybe. Use malloc.\n\nNeed maybe use `float m = -INFINITY; float l = 0.0f;` For each row initialize acc[d]=0. For each j:\ndot = 0.0f; for d dot += qrow[d] * krow[d]; score = dot * scale.\nif (score > m) { float alpha = expf(m - score); // if m -inf, expf(-inf)=0. l = l * alpha + 1.0f; for d acc[d] = acc[d]*alpha + vrow[d]; m = score; } else { float p = expf(score - m); l += p; for d acc[d] += p * vrow[d]; }\nAt end inv_l = 1.0f / l; for d outrow[d] = acc[d] * inv_l.\n\nWait order: if score > m, m old - score. If m = -inf, m - score = -inf. expf(-inf)=0. Good. But if score is -inf? Inputs finite? Could be -inf? Not. If score > -inf true. If score = -inf, not >, p=expf(-inf - -inf)=expf(NaN) -> NaN. But inputs finite. Fine.\n\nNeed precision: `l = l * alpha + 1.0f`; `acc[d] = acc[d] * alpha + vrow[d]`. This is online. Could use fmaf? Not necessary. FP32. Compiler may contract? RISC-V maybe. Tolerance. Fine.\n\nNeed consider large magnitude precision inputs expose missing running rescale and overflow. Our stable. But if scores large positive, m updates. If score difference huge negative, expf underflows to 0. Fine. If score difference huge positive? When score > m, alpha = expf(m-score) underflows. Good. l remains 1. acc v. Good. If all scores very negative, m first score, p=1. Good.\n\nNeed maybe use `expf` from libm. Static link? Runner supplies. Fine.\n\nNeed output deterministic. Yes.\n\nNeed maybe handle `causal` true. We implement causal. Scale inverse sqrt head_dim. Good.\n\nNeed no prose. Final exactly C source. Need maybe include `#include \"amebench_abi.h\"` and math, stdlib. Need not define main. Export void amebench_kernel. Use `const AmebenchTensor *inputs, AmebenchTensor *outputs`.\n\nPotential issue: `-INFINITY` macro may require `math.h`. Yes. Could use `-HUGE_VALF`? `-INFINITY` C99. Fine.\n\nNeed maybe use `uint64_t` loops. `for (uint64_t b = 0; b < B; ++b)`. Good.\n\nNeed maybe if `D == 0` return. If `Hkv == 0` return. If `Lq == 0` return. If `Lk == 0`? For valid no. Could return? If Lk==0, no output? But output shape maybe. We can guard. But all-masked forbidden. If Lk==0, no valid. Return leaves output uninitialized. Better not. But invalid. Could set? Hmm.\n\nNeed maybe `outputs[0].data` could be null? no.\n\nNeed maybe use `size_t` for malloc. `(size_t)D * sizeof(float)`. D uint64_t. On riscv64 size_t 64. Fine.\n\nNeed maybe `float *acc = malloc...; if (!acc) return;` If malloc fails, output uninitialized. But not tested. Could use VLA to avoid. But D maybe small. Use VLA? C source compiled with gcc default gnu17 supports VLA. But if D huge stack overflow. malloc better. If malloc fails, no. Fine.\n\nNeed maybe allocate acc once and reuse. Good.\n\nNeed maybe `const float *qrow = q + (((b * H + h) * Lq + i) * D);` etc. Use `uint64_t` multiplication. Good.\n\nNeed maybe `const float *kbase = k + ((b * Hkv + kvh) * Lk) * D;` then krow = kbase + j*D. vbase. Good.\n\nNeed maybe `float *orow = out + ...`.\n\nNeed maybe `limit = i + 1; if (limit > Lk) limit = Lk;` If Lk >= Lq, limit i+1. If Lk < Lq, rows i>=Lk limit Lk. If Lk=0 limit 0. Then l=0. We can guard `if (limit == 0) { for d orow[d]=0.0f; continue; }` But contract says all-masked forbidden. This guard silently converts. But only invalid. Could instead not guard and division by zero -> inf/NaN. The contract says all-masked rows are illegal rather than silently converted from NaN. That means implementation should not mask all rows; not necessarily must produce NaN. But if invalid, no matter. For valid, limit>=1. I can include guard to avoid UB? Division by zero float is defined inf. But output NaN. Hmm. \"all_masked_rows: forbidden\" means test won't have. So guard irrelevant. I'd include `if (limit == 0) { for d orow[d] = 0.0f; continue; }`? That is silently converting from NaN, which they explicitly say illegal rather than silently converted. Better not include? But if Lk=0, no valid. The phrase likely warns not to implement causal mask that masks diagonal or all rows. Our limit i+1 includes diagonal. So fine. No guard needed. But if Lk=0, l=0, inv_l=inf, acc=0, out=0*inf=NaN. That's honest. Good. But if D? no. We can leave. However if limit=0, loop skipped, l=0, inv_l=1/0=inf, acc initialized 0, out=0*inf=NaN. That's not silently converted. Good. But if compiler? Fine. So no guard. But if Lk=0, kbase pointer maybe okay? We don't deref. Good.\n\nNeed maybe if D==0, scale division by zero. Invalid. Could return. Not needed. But D>0. If D==0, malloc(0) maybe. Not valid. Fine.\n\nNeed maybe if Hkv==0, group division by zero. Invalid. Fine.\n\nNeed maybe use `float scale = 1.0f / sqrtf((float)D);` If D large > float exact? D small. Fine.\n\nNeed maybe `expf` with `-INFINITY` and `score` finite. Good.\n\nNeed maybe `m` update after acc? In branch score > m, we compute alpha using old m, update l and acc, then m=score. Good. In else, m unchanged. Good.\n\nNeed maybe if score == m, p=1. Good.\n\nNeed maybe if score > m but m is -inf, alpha=0. l = 0*0+1=1. acc = 0*0+v = v. Good.\n\nNeed maybe if score > m and old l maybe 0? only first. Good.\n\nNeed maybe if score is NaN, comparisons false, p=expf(NaN)=NaN. Fine.\n\nNeed maybe use `float dot = 0.0f;` and `dot += qrow[d] * krow[d];` This is FP32. Good.\n\nNeed maybe output shape same as q. We use q dims. Good.\n\nNeed maybe `inputs[0].shape` etc. Use q shape. Could use k shape for Hkv,Lk,D. Need D from q shape[3]. k D same. Use q D. Good.\n\nNeed maybe B from q shape[0]. H from q shape[1]. Lq q shape[2]. D q shape[3]. Hkv k shape[1]. Lk k shape[2]. Good.\n\nNeed maybe v shape same as k. Use v. Good.\n\nNeed maybe `outputs[0].data` shape. Good.\n\nNeed maybe include `stdint.h`? ABI includes. `stdlib.h`, `math.h`. Good.\n\nNeed final only code. Ensure no markdown. Let's craft.\n\nPotential hidden issue: The contract says \"Return exactly one complete C source file, with no prose or Markdown fence.\" So final code only. Good.\n\nNeed maybe use `restrict`? Not necessary. Could use `const float *restrict` but C99. Fine.\n\nLet's write:\n\n#include \"amebench_abi.h\"\n#include <math.h>\n#include <stdlib.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs) {\n    const float *q = (const float *)inputs[0].data;\n    const float *k = (const float *)inputs[1].data;\n    const float *v = (const float *)inputs[2].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t B = inputs[0].shape[0];\n    const uint64_t H = inputs[0].shape[1];\n    const uint64_t Lq = inputs[0].shape[2];\n    const uint64_t D = inputs[0].shape[3];\n    const uint64_t Hkv = inputs[1].shape[1];\n    const uint64_t Lk = inputs[1].shape[2];\n\n    if (D == 0 || Hkv == 0) return;\n\n    const uint64_t group = H / Hkv;\n    const float scale = 1.0f / sqrtf((float)D);\n\n    float *acc = (float *)malloc((size_t)D * sizeof(float));\n    if (acc == NULL) return;\n\n    for (uint64_t b = 0; b < B; ++b) {\n        for (uint64_t h = 0; h < H; ++h) {\n            const uint64_t kvh = h / group;\n            const float *kbase = k + ((b * Hkv + kvh) * Lk) * D;\n            const float *vbase = v + ((b * Hkv + kvh) * Lk) * D;\n            for (uint64_t i = 0; i < Lq; ++i) {\n                const float *qrow = q + (((b * H + h) * Lq + i) * D);\n                float *orow = out + (((b * H + h) * Lq + i) * D);\n                for (uint64_t d = 0; d < D; ++d) acc[d] = 0.0f;\n                float m = -INFINITY;\n                float l = 0.0f;\n                uint64_t limit = i + 1;\n                if (limit > Lk) limit = Lk;\n                for (uint64_t j = 0; j < limit; ++j) {\n                    const float *krow = kbase + j * D;\n                    const float *vrow = vbase + j * D;\n                    float dot = 0.0f;\n                    for (uint64_t d = 0; d < D; ++d) {\n                        dot += qrow[d] * krow[d];\n                    }\n                    const float score = dot * scale;\n                    if (score > m) {\n                        const float alpha = expf(m - score);\n                        l = l * alpha + 1.0f;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            acc[d] = acc[d] * alpha + vrow[d];\n                        }\n                        m = score;\n                    } else {\n                        const float p = expf(score - m);\n                        l += p;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            acc[d] += p * vrow[d];\n                        }\n                    }\n                }\n                const float inv_l = 1.0f / l;\n                for (uint64_t d = 0; d < D; ++d) {\n                    orow[d] = acc[d] * inv_l;\n                }\n            }\n        }\n    }\n    free(acc);\n}\n\nNeed consider if Hkv > H then group=0 division by zero. Valid H divisible and H>=Hkv. Fine. Could guard `if (Hkv == 0 || H % Hkv != 0) return;` but not needed. Maybe add `if (D == 0 || Hkv == 0 || H < Hkv) return;` But invalid. Fine.\n\nPotential issue: `-INFINITY` may be `float`? It is float constant? In math.h, INFINITY is float? Actually `INFINITY` expands to float constant. `-INFINITY` float. Good.\n\nPotential issue: `expf(m - score)` when m = -INFINITY and score finite: -inf - finite = -inf. expf(-inf)=0. Good.\n\nPotential issue: `l` could overflow? Stable softmax l <= number of keys? Actually l is sum exp(score - max) <= limit, so no overflow. Good. acc can be large if v large, but FP32. Good.\n\nPotential issue: `score` could overflow to inf if dot large. Inputs large magnitude? \"large-magnitude precision inputs expose missing running rescale and overflow.\" Dot products FP32; if dot overflows to inf, score inf. Then m inf, alpha expf(-inf)=0, l=1, acc=v. Next score finite < inf, p=expf(finite - inf)=0. Output v of first inf score. But if dot overflow, FP32 accumulation required; maybe expected. But stable online softmax cannot prevent dot overflow. They likely mean softmax exp overflow. Good.\n\nNeed maybe use `float` for `scale`; `sqrtf` returns float. Good.\n\nNeed maybe no `fmaf` to avoid precision differences. Good.\n\nNeed final."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 5508,
+      "prompt_tokens": 885,
+      "total_tokens": 6393,
+      "completion_tokens_details": {
+        "reasoning_tokens": 4688
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.008593875,
+      "cost_details": {
+        "uncached_input": 0.000331875,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.008262
+      }
+    }
+  },
+  "elapsed_seconds": 5.8541712909936905,
+  "finished_at": "2026-12-23T14:58:45.174485+00:00",
+  "run_label": "m3_pilot",
+  "task": "flash_attention_causal_gqa_online",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0085938750",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.c",
+      "--task",
+      "flash_attention_causal_gqa_online",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-23T14:58:45.174967+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.6306780409940984,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 28977,\n  \"instret\": 28990,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.c\",\n  \"max_abs_error\": 1.4901161193847656e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[1, 4, 5, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"flash_attention_causal_gqa_online\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 28977,
+    "instret": 28990,
+    "iterations": 10,
+    "kernel": "/work/results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.c",
+    "max_abs_error": 1.4901161193847656e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 pilot; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[1, 4, 5, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "flash_attention_causal_gqa_online",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "flash_attention_causal_gqa_online",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 885,
+    "completion_tokens": 5508,
+    "total_tokens": 6393,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 5.8541712909936905,
+    "bench_elapsed_seconds": 0.6306780409940984,
+    "estimated_cost_usd": 0.008593875,
+    "gateway_reported_cost_usd": 0.008593875,
+    "validated": true,
+    "cycles": 28977,
+    "instret": 28990,
+    "max_abs_error": 1.4901161193847656e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/pilot/raw/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.json",
+    "submission_path": "results/m3/pilot/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.c",
+    "bench_path": "results/m3/pilot/bench/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.json",
+    "log_path": "results/m3/pilot/logs/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__flash_attention_causal_gqa_online.log"
+  }
+}

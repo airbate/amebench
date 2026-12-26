@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": 1,
+  "cycles": 7484407,
+  "instret": 7490243,
+  "iterations": 1,
+  "kernel": "/work/examples/riscv/fp8_blockwise_dequant_gemm_scalar.c",
+  "max_abs_error": 0.0003662109375,
+  "notes": "Output matched the CPU oracle on hidden case 1 (max_abs_error=0.000366211). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[129, 3]",
+  "repeats": 1,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "fp8_blockwise_dequant_gemm",
+  "validated": true,
+  "workload": "hidden"
+}

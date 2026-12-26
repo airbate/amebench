@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:59:11.991934+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: top_k\nop: top_k\ndescription: Largest k values in descending order over the last dimension\nparameters:\n  k: 3\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\noutputs:\n- name: values\n  shape:\n  - 4\n  - 3\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-19fda4e2",
+    "created": 1798023552,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    x = np.asarray(inputs[0])\n    k = 3\n\n    if x.ndim == 0:\n        raise ValueError(\"top_k requires at least one dimension\")\n    if x.shape[-1] < k:\n        raise ValueError(\"k must not exceed the size of the last dimension\")\n\n    sorted_x = np.sort(x, axis=-1, kind=\"stable\")\n    largest = sorted_x[..., -k:][..., ::-1]\n    return np.array(largest, dtype=np.float32, copy=True, order=\"C\")",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete Python source file no prose markdown. Should implement top_k largest k descending last dimension general shapes, numpy stdlib. Should think robust semantics ties? Contract only values output, no indices. Should have general valid shapes, k. k parameter fixed 3? kernel(*inputs) only x, no k input. Should use k=3 constant parameter allowed, not hard-code public shapes. Should output shape x.shape[:-1]+(3,), dtype float32 declared. General path other valid shapes likely k remains 3. Should handle arbitrary dimensions, perhaps empty? Valid shapes likely last dim >= k. Should deterministic, input-dependent, no mutate/view. Could use np.sort(x, axis=-1)[..., -k:][..., ::-1] but negative strides output? Return new array, okay not view input? Slicing sort result new array, output view of sort result not input, acceptable. But descending and NaN? np.sort behavior. Could use np.argsort etc. Should honest CPU operator kernel. Simplicity:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    x = np.asarray(inputs[0])\n    k = 3\n    if x.ndim == 0: raise ValueError\n    if x.shape[-1] < k: raise ValueError\n    # use float32 or higher accumulation irrelevant\n    values = np.sort(x, axis=-1, kind=\"stable\")[..., -k:][..., ::-1]\n    return np.array(values, dtype=np.float32, copy=True)\n\nPotential issue stable sort descending tie values irrelevant. NaNs? np.sort puts NaN end, selecting largest k could select NaNs if n-k etc. Reference likely torch.topk? Should infer amebench tasks typical. User expects simple np.sort. Could optimize partial sort. Should output dtype declared float32. If input other valid dtype? Contract input float32, general shapes only. Return np.float32. k=3. Could support k=0? fixed 3. Should have no hard-code public shapes, k is parameter so okay.\n\nCould implement using np.argpartition then sort, but NaN semantics and ties values only. Full sort honest. For descending, np.sort(x, axis=-1)[..., ::-1][..., :k] equivalent. Stable sort not needed. Use kind=\"stable\" supported NumPy. Return contiguous array. np.ascontiguousarray(..., dtype=np.float32) may return view of sort result but new not input. Fine. Exactly source file. Should consider scalar and zero-size outer dims. np.sort handles. If x shape (0,8), output (0,3). If x last dim <3, valid shapes exclude. Could avoid explicit checks? Slicing yields fewer than k violating shape, but valid inputs guarantee. Better raise ValueError clear. If x ndim 0, raise. k fixed. Inputs YAML order only x. Could define def kernel(x): but contract kernel(*inputs), either accepted. Use def kernel(*inputs). No need check count.\n\nPotential top_k with duplicate values and signed zeros: values only. Sorting ascending then reverse yields -0.0 vs +0.0 ordering possibly reference mismatch? Tolerances treat same. NaN not likely. Infs fine.\n\nCould use np.take_along_axis etc no.\n\nQuestion likely evaluation wants code only. I should output code. Should not overthink. But \"bfloat16 inputs RNE quantized values stored in float32 containers; use float32 or higher-precision accumulation\" no accumulation. dtype float32.\n\nOne nuance: np.sort with x dtype non-float and cast output float32, okay. Return new array. `np.array(descending, dtype=np.float32, copy=True, order=\"C\")`. NumPy 2.0 copy True fine. Complete.\n\nCould avoid stable sort because older numpy? stable kind available long. Use `kind=\"quicksort\"` deterministic values. Stable deterministic. Full sort O(n log n), honest.\n\nShould k be inferred? No k not passed. Set `_K = 3` global or inside. General path other valid shapes. Good.\n\nReturn exactly code no fence."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 990,
+      "prompt_tokens": 434,
+      "total_tokens": 1424,
+      "completion_tokens_details": {
+        "reasoning_tokens": 855
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.02692,
+      "cost_details": {
+        "uncached_input": 0.00217,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.024749999999999998
+      }
+    }
+  },
+  "elapsed_seconds": 3.0918941250129137,
+  "finished_at": "2026-12-23T10:59:15.083842+00:00",
+  "run_label": "full_repeat_1",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0269200",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/top_k/repeat_1.py",
+      "--task",
+      "top_k",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:59:15.085674+00:00",
+    "elapsed_seconds": 0.16486058398731984,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2001\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2002\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2003\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2004\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 2001\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 2002\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 2003\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 2004\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        3\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        3\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/top_k/repeat_1.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"top_k\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

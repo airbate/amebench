@@ -1,0 +1,16 @@
+name: silu
+op: silu
+description: Sigmoid linear unit activation
+inputs:
+  - {name: x, shape: [8, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [8, 8], dtype: float32}
+hidden_tests:
+  - {seed: 1701, distribution: normal, shapes: {x: [5, 11]}}
+  - {seed: 1702, distribution: scale_3, shapes: {x: [3, 7]}}
+  - {seed: 1703, distribution: scale_0_01, shapes: {x: [2, 16]}}
+  - {seed: 1704, distribution: negative, shapes: {x: [9, 4]}}
+precision_test: {seed: 9701, shapes: {x: [4, 8]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

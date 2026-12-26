@@ -1,0 +1,17 @@
+name: group_gemm
+op: group_gemm
+description: Batched grouped matrix multiplication
+inputs:
+  - {name: a, shape: [2, 3, 4], dtype: float32}
+  - {name: b, shape: [2, 4, 5], dtype: float32}
+outputs:
+  - {name: out, shape: [2, 3, 5], dtype: float32}
+hidden_tests:
+  - {seed: 1201, distribution: normal, shapes: {a: [3, 2, 6], b: [3, 6, 4]}}
+  - {seed: 1202, distribution: scale_3, shapes: {a: [2, 5, 3], b: [2, 3, 7]}}
+  - {seed: 1203, distribution: scale_0_01, shapes: {a: [4, 2, 5], b: [4, 5, 2]}}
+  - {seed: 1204, distribution: negative, shapes: {a: [1, 7, 4], b: [1, 4, 6]}}
+precision_test: {seed: 9201, shapes: {a: [2, 3, 8], b: [2, 8, 3]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": 0,
+  "cycles": 21135,
+  "instret": 26097,
+  "iterations": 1,
+  "kernel": "/work/examples/riscv/qk_rmsnorm_rope_scalar.c",
+  "max_abs_error": 2.384185791015625e-07,
+  "notes": "Output matched the CPU oracle on hidden case 0 (max_abs_error=2.38419e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[1, 4, 6, 4], [1, 4, 3, 4]",
+  "repeats": 1,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "qk_rmsnorm_rope",
+  "validated": true,
+  "workload": "hidden"
+}

@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:02:29.571507+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: top_k\nop: top_k\ndescription: Largest k values in descending order over the last dimension\nparameters:\n  k: 3\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\noutputs:\n- name: values\n  shape:\n  - 4\n  - 3\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-a03f6d18",
+    "created": 1798023752,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n_K = 3\n\n\ndef kernel(*inputs):\n    x = inputs[0]\n    if x.shape[-1] < _K:\n        raise ValueError(\"last dimension must be at least k\")\n\n    ordered = np.sort(x, axis=-1, kind=\"stable\")\n    values = ordered[..., -_K:][..., ::-1]\n    return np.array(values, dtype=np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "We need need output code only. Need implement top_k general last dim, k=3 parameter? Contract says parameters k:3. Need kernel(*inputs), x. Return values shape (..., k) float32. Need handle k maybe fixed 3? General path other valid shapes, k parameter fixed 3 likely. Need descending. Need deterministic tie behavior? Values only, ties irrelevant. Need no mutation/view. NumPy. Could use np.sort(x, axis=-1)[..., -k:][..., ::-1].astype(np.float32, copy=True). But NaNs? Top k semantics maybe np sort puts NaNs last ascending, reversed puts NaNs first. Oracle maybe np.partition? Need honest. Inputs float32. General. Need ensure output contiguous? New array. np.sort returns new. Slicing view then astype copy. If dtype already float32, astype(copy=True) ensures new. Could use np.partition then sort. Simpler np.sort. k maybe if k > last dim? Valid shapes likely k <= dim. k=3. Could infer? Parameters fixed. Need maybe support k from? No parameter input. Hardcode k=3 is contract parameter, allowed not public shape. \"do not hard-code public shapes, seeds, answers, or distributions.\" k is op parameter, okay. Could define K=3. Need maybe preserve NaN? Top-k largest values. np.sort ascending then reverse. For NaNs, NumPy sort places NaN at end, so descending puts NaN first. Is NaN considered largest? Usually topk maybe torch.topk treats NaN as largest? PyTorch topk with NaN? likely NaN considered max. Fine.\n\nCould use np.partition to efficient but sort okay. Need output shape (...,3). For x shape (4,8) gives (4,3). General last dim. If x 1D? shape (..., n) output (...,3), works. If last dim <3 invalid. Could maybe raise ValueError. Need no prose. Code only. Ensure no import forbidden. import numpy as np. Define kernel(*inputs): x = inputs[0]; maybe np.asarray? Inputs NumPy arrays. Don't mutate. sorted_x = np.sort(x, axis=-1, kind='stable'?) Stable deterministic. np.sort default quicksort deterministic but ties values same. Use kind='stable' maybe. Then values = sorted_x[..., -3:][..., ::-1].astype(np.float32, copy=True). This is a view of sorted_x then astype copy. Output new. If x dtype float32. Good. Could use np.flip? np.flip returns view then astype. Fine.\n\nPotential issue output must be NumPy-compatible array declared dtype. astype float32. Good.\n\nCould avoid hardcoding 3? Contract parameter k=3. Could define K=3. General path for other valid shapes means shapes not k. Fine.\n\nNeed exactly source file no markdown."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 714,
+      "prompt_tokens": 386,
+      "total_tokens": 1100,
+      "completion_tokens_details": {
+        "reasoning_tokens": 622
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0012157499999999998,
+      "cost_details": {
+        "uncached_input": 0.00014475,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.001071
+      }
+    }
+  },
+  "elapsed_seconds": 3.5919302919937763,
+  "finished_at": "2026-12-23T11:02:33.163449+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0012157500",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/top_k/repeat_2.py",
+      "--task",
+      "top_k",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:02:33.164830+00:00",
+    "elapsed_seconds": 0.1677293329848908,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2001\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2002\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2003\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2004\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 2001\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 2002\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 2003\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 2004\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        3\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        3\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/top_k/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"top_k\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

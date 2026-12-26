@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:03:14.560731+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: mlp_gate_up_silu\nop: mlp_gate_up_silu\ndescription: Fused SwiGLU gate/up projections, SiLU activation, and elementwise multiplication\ninputs:\n- name: x\n  shape:\n  - 3\n  - 6\n  dtype: bfloat16\n- name: gate\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\n- name: up\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 3\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-7d650714",
+    "created": 1798023795,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\ndef kernel(*inputs):\n    x, gate, up = inputs\n    x = np.asarray(x, dtype=np.float32)\n    gate = np.asarray(gate, dtype=np.float32)\n    up = np.asarray(up, dtype=np.float32)\n\n    gate_proj = np.matmul(x, gate)\n    up_proj = np.matmul(x, up)\n\n    abs_g = np.abs(gate_proj)\n    e = np.exp(-abs_g)\n    one = np.float32(1.0)\n    sigmoid = np.where(\n        gate_proj >= 0,\n        one / (one + e),\n        e / (one + e),\n    )\n\n    out = (gate_proj * sigmoid) * up_proj\n    return np.asarray(out, dtype=np.float32)",
+          "role": "assistant",
+          "reasoning_content": "We need craft code only. Need understand task. Inputs x shape (3,6), gate (6,5), up (6,5), bf16 stored float32 containers. Output (3,5) float32. Operation fused SwiGLU gate/up projections, SiLU activation, elementwise multiplication. Need infer exact: likely gate_proj = x @ gate, up_proj = x @ up, then silu(gate_proj) * up_proj. Output float32. Need general path other valid shapes. Need ensure bfloat16 inputs are RNE-quantized values stored in float32 containers. They say use float32 or higher accumulation. Inputs already quantized? \"bfloat16 inputs are RNE-quantized values stored in float32 containers\" means values are bf16 representable in float32. We can just compute float32. Need maybe emulate bf16? No, inputs already quantized. Output float32. Need deterministic, no mutation/view. Implement kernel(*inputs). Need maybe handle arbitrary shapes: x (..., K), gate (K, N), up (K, N), output (..., N). Contract public shapes 3x6 etc. General path. Use np.matmul with float32. SiLU: x * sigmoid(x) = x / (1 + exp(-x)). Need numerical stability maybe use np.where or stable sigmoid. Tolerances tight float32 rtol 1e-5 atol 1e-6. Need match oracle likely float32 accumulation. NumPy matmul float32. Could use float64 accumulation? \"use float32 or higher-precision accumulation\" allowed. But output float32. If oracle uses float32 maybe float64 differences within tolerance? likely. Need be careful bf16 quantization? Inputs are float32 containers with bf16 values. We don't need quantize. But maybe \"bfloat16 inputs are RNE-quantized values stored in float32 containers\" means we should treat as bf16? They are already quantized. If not, maybe need quantize? The contract says inputs are NumPy arrays; bfloat16 inputs are RNE-quantized values stored in float32 containers. So values already quantized. Do not quantize again.\n\nNeed return exactly one complete Python source file, no prose/markdown. So final code only. Need maybe import numpy as np. Define kernel(*inputs). Validate? Not necessary. Need avoid returning view. Compute new array. Use np.asarray? If inputs are arrays. Need not mutate. Could do x = np.asarray(inputs[0], dtype=np.float32) etc. But np.asarray may return same object if already float32; we don't mutate. Fine. Output new.\n\nPotential issue: gate/up shapes: gate (6,5), up (6,5). x (3,6). x @ gate -> (3,5). up projection x @ up -> (3,5). Then silu(gate_proj) * up_proj. Yes.\n\nNeed general path for other valid shapes. Could support x shape (..., K), gate (K, N), up (K, N). Use np.matmul. If x 1D? Shape maybe (K,) then output (N,). But declared output shape (3,5). General valid shapes likely x (M,K), gate (K,N), up (K,N). We can handle arbitrary leading dims. np.matmul(x, gate) works. If x 1D, output (N,). Fine. Need output shape declared? For public shape (3,5). General path returns shape x.shape[:-1] + (N,). Good.\n\nNumerical stability: SiLU for large negative x: x * sigmoid(x). If x very negative, exp(-x) overflow. Use stable sigmoid: for x >= 0: 1/(1+exp(-x)); for x < 0: exp(x)/(1+exp(x)). Then silu = x * sigmoid. Or use np.where. Need avoid overflow warnings? np.exp on large positive in branch? np.where evaluates both branches, so can overflow. Could use np.clip? Or use scipy? no. Use np.exp(-np.abs(x)) stable: sigmoid = 1/(1+exp(-x)) for x>=0, exp(x)/(1+exp(x)) for x<0. Compute e = np.exp(-np.abs(x)); sigmoid = np.where(x >= 0, 1/(1+e), e/(1+e)). This avoids overflow because -abs <=0. Good. Then silu = x * sigmoid. For x very negative, e underflows to 0, sigmoid 0, silu 0. Fine. For x=0, sigmoid 0.5. Good.\n\nAccumulation: np.matmul on float32 arrays uses float32? NumPy may use BLAS with float32 accumulation. \"use float32 or higher-precision accumulation\" okay. Could cast to float64 for matmul then cast? But output tolerance float32 1e-5. If oracle uses float32, float64 may differ slightly but within tolerance. However bf16 inputs have limited precision, products exact? bf16 values have 8-bit mantissa, product has 16-bit mantissa, sum 6 terms. Float32 enough. Use float32 to match likely. But \"use float32 or higher-precision accumulation\" means float32 okay. Need maybe ensure no precision reduction. Use np.float32.\n\nPotential issue: np.matmul with float32 and bfloat16 values stored float32. Good.\n\nNeed maybe handle gate/up transposed? Contract shapes gate (6,5), up (6,5), x (3,6). So x @ gate. Yes.\n\nLet's think if \"Fused SwiGLU gate/up projections, SiLU activation, and elementwise multiplication\" could mean gate projection and up projection both from x, then SiLU(gate) * up. Yes.\n\nNeed maybe output dtype float32. Ensure np.asarray(result, dtype=np.float32). Return new array. If result is view? np.matmul returns new. Multiplication returns new. Fine. But if x 1D? result new. Good.\n\nNeed no prose. Final code. Could include comments? \"exactly one complete Python source file\" comments okay. But no prose. We can provide code block? They said no Markdown fence. So raw code.\n\nLet's craft:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    x, gate, up = inputs\n    x = np.asarray(x, dtype=np.float32)\n    gate = np.asarray(gate, dtype=np.float32)\n    up = np.asarray(up, dtype=np.float32)\n    gate_proj = np.matmul(x, gate)\n    up_proj = np.matmul(x, up)\n    # stable sigmoid\n    abs_g = np.abs(gate_proj)\n    e = np.exp(-abs_g)\n    sig = np.where(gate_proj >= 0, 1.0 / (1.0 + e), e / (1.0 + e))\n    out = (gate_proj * sig) * up_proj\n    return np.asarray(out, dtype=np.float32)\n\nNeed ensure np.where returns float32? 1.0 is Python float, operations with float32 array may produce float32? In NumPy, float32 array + Python float yields float32? Actually NumPy 2.0? It may preserve float32 for scalar? Let's check: np.float32 array + 1.0 -> float32? Usually yes if scalar can be cast. But to be safe use np.float32(1.0). e is float32. 1.0/(1.0+e) maybe float32? In NumPy, scalar 1.0 / float32 array returns float32? I think yes. But use np.float32(1.0). Also np.where with two float32 arrays returns float32. Good.\n\nCould use np.exp(-abs_g) where abs_g float32. np.exp returns float32. Good.\n\nPotential issue: gate_proj and up_proj shapes. If x is 1D, np.matmul(x, gate) returns 1D. Fine. If x has shape (..., K), gate (K,N), output (...,N). Good.\n\nNeed maybe if gate/up are 1D? Contract gate 2D. General valid shapes likely 2D. Fine.\n\nNeed maybe use np.einsum? No.\n\nLet's consider if output should be float32 and not view. np.asarray(out, dtype=np.float32) returns same out if already float32, but out is new. Fine. If out is view? no.\n\nNeed maybe not use np.asarray on inputs? It doesn't mutate. Fine.\n\nCould there be issue with bfloat16 inputs stored in float32 containers but maybe dtype is object? No.\n\nLet's final code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2075,
+      "prompt_tokens": 471,
+      "total_tokens": 2546,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1897
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.003289125,
+      "cost_details": {
+        "uncached_input": 0.000176625,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0031125
+      }
+    }
+  },
+  "elapsed_seconds": 3.47253187498427,
+  "finished_at": "2026-12-23T11:03:18.033279+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0032891250",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mlp_gate_up_silu/repeat_3.py",
+      "--task",
+      "mlp_gate_up_silu",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:03:18.035551+00:00",
+    "elapsed_seconds": 0.16365991599741392,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            3\n          ],\n          \"max_abs_error\": 2.9802322387695312e-08,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3701\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            8\n          ],\n          \"max_abs_error\": 3.0517578125e-05,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3702\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            6\n          ],\n          \"max_abs_error\": 1.1102230246251565e-16,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3703\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            4,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            4,\n            4\n          ],\n          \"max_abs_error\": 3.814697265625e-06,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3704\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 3701\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 3702\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 3703\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 3704\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        4\n      ],\n      \"max_abs_error\": 9.313225746154785e-10,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/mlp_gate_up_silu/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"mlp_gate_up_silu\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

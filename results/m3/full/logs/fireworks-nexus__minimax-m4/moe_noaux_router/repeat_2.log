@@ -1,0 +1,5 @@
+COMMAND: ["docker", "run", "--rm", "-v", "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work", "-w", "/work", "amebench-riscv:latest", "bench", "/work/results/m3/full/submissions/fireworks-nexus__minimax-m4/moe_noaux_router/repeat_2.c", "--task", "moe_noaux_router", "--proxy", "--json"]
+STDOUT:
+
+STDERR:
+error: RISC-V output expert_indices differs from the CPU oracle (max_abs_error=24)

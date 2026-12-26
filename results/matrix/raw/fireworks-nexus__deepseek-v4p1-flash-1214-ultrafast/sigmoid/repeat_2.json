@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:01:06.628368+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: sigmoid\nop: sigmoid\ndescription: Numerically stable logistic sigmoid\ninputs:\n- name: x\n  shape:\n  - 8\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 8\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-13c3555c",
+    "created": 1798023667,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    x = inputs[0]\n    x64 = np.asarray(x, dtype=np.float64)\n    e = np.exp(-np.abs(x64))\n    denom = 1.0 + e\n    result = np.where(x64 >= 0.0, 1.0 / denom, e / denom)\n    return result.astype(np.float32)",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly source file no prose. Need implement sigmoid stable general shapes float32 output. Need consider inputs NumPy arrays. Need not mutate/view. Need return new array shape dtype. Numerically stable logistic sigmoid. Need perhaps handle arbitrary valid shapes? Contract input shape 8x8 but general track other valid shapes. Implement np.empty_like? That returns same shape dtype, new. Need stable formula avoiding overflow. Could use np.where x>=0 1/(1+exp(-x)) else exp(x)/(1+exp(x)). But np.where evaluates both branches causing overflow warnings maybe okay but can avoid with clipping or masked. Need float32 or higher precision accumulation. Inputs float32. Could compute in float64? Return float32. Tolerance. Stable. Need handle NaN? Sigmoid NaN -> NaN. Inf -> 1/0. Use np.asarray? Inputs are arrays. Need not return view. Could allocate out = np.empty(x.shape, dtype=np.float32). Compute maybe x64 = np.asarray(x, dtype=np.float64) creates copy? np.asarray with dtype float64 copies if float32. Then stable. But output declared float32. General shapes. Could use np.empty_like(x, dtype=np.float32) but if x non-contiguous? empty_like preserves shape and maybe order; okay. Need ensure no view. np.empty(x.shape, dtype=np.float32) new. Compute with np.exp. For large positive x, exp(-x) underflows to 0 fine. For large negative x, exp(x) underflows to 0 fine. Use np.where? If compute both exp(-x) and exp(x), for x=-1000 exp(1000) overflow in float64? exp(1000) overflow to inf warning. Could clip or use masked. Better use np.clip? Stable formula: z = np.clip(x, -? maybe). But clipping changes values? For float32, sigmoid saturates to 0/1 beyond ~? For x > 88, exp(-x) underflows float32 but float64 can handle up to 709. Inputs float32 max ~3e38, so exp(-x) underflows in float64 for x>745, but sigmoid exactly 1 in float32. For x<-745, sigmoid 0. Could use np.where with safe exponent argument: e = np.exp(-np.abs(x))? Formula sigmoid(x) = if x>=0: 1/(1+exp(-x)); else exp(x)/(1+exp(x)). Let a = np.abs(x) (float64), e = np.exp(-a) (never overflow, underflows to 0 for huge). Then result = np.where(x >= 0, 1/(1+e), e/(1+e)). This computes e safely. For NaN, np.abs NaN, exp NaN, x>=0 false, e/(1+e) NaN. Good. For inf: abs inf, exp(-inf)=0, x>=0 true for +inf ->1; -inf false ->0/(1)=0. Good. Need maybe x is float32, convert to float64. np.abs(x.astype(np.float64))? x.astype(np.float64) new. Then e. result. Return result.astype(np.float32) new. Could avoid extra? Fine. Need exactly one complete Python source file. Include import numpy as np. Define kernel(*inputs). Maybe validate? Not necessary. But \"honest CPU operator kernel\" maybe no tricks. Need return one new NumPy-compatible array. Use x = inputs[0]. Need maybe if inputs tuple. Return out. Ensure dtype float32. Could use np.asarray(x, dtype=np.float64) but if x is already float64? Contract float32. np.asarray may return same if float64, but we don't mutate. Fine. But if x is float32, copy. We can use x64 = np.asarray(x, dtype=np.float64). Then abs. e = np.exp(-np.abs(x64)). out64 = np.where(x64 >= 0.0, 1.0 / (1.0 + e), e / (1.0 + e)). Return out64.astype(np.float32). This is new. For NaN, np.where condition false? NaN >=0 false, e NaN, result NaN. Good. For -0.0, x>=0 true, e=1, 0.5. Good. For huge positive float32 3e38, x64 finite, abs, exp(-3e38)=0, result 1. For huge negative, e=0, result 0. Good. No overflow. Could use np.errstate? Not needed. exp(-abs) underflow no warning? Underflow may not warn by default. Fine.\n\nNeed output shape same as x. If x shape 8x8. General. Return exactly source. No markdown. Ensure no prose."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1136,
+      "prompt_tokens": 374,
+      "total_tokens": 1510,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1045
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.00184425,
+      "cost_details": {
+        "uncached_input": 0.00014025,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.001704
+      }
+    }
+  },
+  "elapsed_seconds": 2.0404762079997454,
+  "finished_at": "2026-12-23T11:01:08.668854+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0018442500",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/sigmoid/repeat_2.py",
+      "--task",
+      "sigmoid",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:01:08.670677+00:00",
+    "elapsed_seconds": 0.1635472500056494,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            11\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            11\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1801\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            7\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            7\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1802\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1803\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            9,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            9,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1804\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1801\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1802\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1803\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1804\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        4,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        4,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/sigmoid/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"sigmoid\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,21 @@
+name: gemm_bf16_real_shape
+op: gemm_bf16_real_shape
+description: General BF16 GEMM with FP32 accumulation and non-tile-multiple K/N tails, targeting the Qwen3 FFN-up shape
+track: general
+inputs:
+  - {name: a, shape: [4, 130], dtype: bfloat16}
+  - {name: b, shape: [130, 7], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [4, 7], dtype: float32}
+hidden_tests:
+  - {seed: 6001, distribution: normal, shapes: {a: [7, 129], b: [129, 3]}}
+  - {seed: 6002, distribution: scale_3, shapes: {a: [3, 257], b: [257, 8]}}
+  - {seed: 6003, distribution: scale_0_01, shapes: {a: [8, 2], b: [2, 6]}}
+  - {seed: 6004, distribution: negative, shapes: {a: [5, 131], b: [131, 4]}}
+precision_test: {seed: 9601, shapes: {a: [4, 130], b: [130, 4]}}
+precision_lock: "A/B are BF16 stored as RNE-rounded FP32 containers; every K product accumulates in FP32 and output is FP32. No fixed-shape specialization: arbitrary M/K/N and K/N tails are part of the general track."
+real_model_workload: {model: Qwen3-8B, operation: FFN_up_projection_real_shape_variant, full_model_shape: "[128,4096]x[4096,12288]", qemu_proxy_shape: "[4,130]x[130,7], deliberately non-tile-multiple", qemu_proxy_case: {seed: 16001, distribution: normal, shapes: {a: [4, 130], b: [130, 7]}}, full_status: not_run_w10a_resource_bound, proxy_status: passed_w10b_qemu, source_refs: [qwen3_config, xsai_docs]}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Identical numerical contract to gemm_bf16; larger K and tails stress reduction and loop bounds without loosening tolerance."

@@ -1,0 +1,295 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "case": 0,
+          "outputs": [
+            {
+              "actual_dtype": "int32",
+              "actual_shape": [
+                2,
+                8
+              ],
+              "atol": 0.0,
+              "expected_dtype": "int32",
+              "expected_shape": [
+                2,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_indices",
+              "rtol": 0.0
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                2,
+                8
+              ],
+              "atol": 1e-07,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                2,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_weights",
+              "rtol": 1e-06
+            }
+          ],
+          "passed": true,
+          "seed": 5501
+        },
+        {
+          "case": 1,
+          "outputs": [
+            {
+              "actual_dtype": "int32",
+              "actual_shape": [
+                5,
+                8
+              ],
+              "atol": 0.0,
+              "expected_dtype": "int32",
+              "expected_shape": [
+                5,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_indices",
+              "rtol": 0.0
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                5,
+                8
+              ],
+              "atol": 1e-07,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                5,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_weights",
+              "rtol": 1e-06
+            }
+          ],
+          "passed": true,
+          "seed": 5502
+        },
+        {
+          "case": 2,
+          "outputs": [
+            {
+              "actual_dtype": "int32",
+              "actual_shape": [
+                1,
+                8
+              ],
+              "atol": 0.0,
+              "expected_dtype": "int32",
+              "expected_shape": [
+                1,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_indices",
+              "rtol": 0.0
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                1,
+                8
+              ],
+              "atol": 1e-07,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                1,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_weights",
+              "rtol": 1e-06
+            }
+          ],
+          "passed": true,
+          "seed": 5503
+        },
+        {
+          "case": 3,
+          "outputs": [
+            {
+              "actual_dtype": "int32",
+              "actual_shape": [
+                4,
+                8
+              ],
+              "atol": 0.0,
+              "expected_dtype": "int32",
+              "expected_shape": [
+                4,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_indices",
+              "rtol": 0.0
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                4,
+                8
+              ],
+              "atol": 1e-07,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                4,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_weights",
+              "rtol": 1e-06
+            }
+          ],
+          "passed": true,
+          "seed": 5504
+        },
+        {
+          "case": 4,
+          "outputs": [
+            {
+              "actual_dtype": "int32",
+              "actual_shape": [
+                2,
+                8
+              ],
+              "atol": 0.0,
+              "expected_dtype": "int32",
+              "expected_shape": [
+                2,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_indices",
+              "rtol": 0.0
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                2,
+                8
+              ],
+              "atol": 1e-07,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                2,
+                8
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "expert_weights",
+              "rtol": 1e-06
+            }
+          ],
+          "passed": true,
+          "seed": 5505
+        }
+      ],
+      "message": "5 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 5 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 5501
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 5502
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 5503
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 5504
+        },
+        {
+          "case": 4,
+          "passed": true,
+          "seed": 5505
+        }
+      ]
+    },
+    "precision_lock": {
+      "message": "precision-sensitive input matched",
+      "outputs": [
+        {
+          "actual_dtype": "int32",
+          "actual_shape": [
+            3,
+            8
+          ],
+          "atol": 0.0,
+          "expected_dtype": "int32",
+          "expected_shape": [
+            3,
+            8
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "expert_indices",
+          "rtol": 0.0
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            3,
+            8
+          ],
+          "atol": 1e-07,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            3,
+            8
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "expert_weights",
+          "rtol": 1e-06
+        }
+      ]
+    }
+  },
+  "kernel": "examples/moe_noaux_router.py",
+  "task": "moe_noaux_router",
+  "verdict": "pass"
+}

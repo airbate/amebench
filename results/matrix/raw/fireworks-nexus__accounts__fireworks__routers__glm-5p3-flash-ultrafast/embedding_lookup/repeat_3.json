@@ -1,0 +1,81 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "started_at": "2026-12-23T11:11:24.033952+00:00",
+  "request": {
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: embedding_lookup\nop: embedding_lookup\ndescription: Gather BF16 embedding rows using in-bounds Int32 token indices\ninputs:\n- name: table\n  shape:\n  - 11\n  - 8\n  dtype: bfloat16\n- name: indices\n  shape:\n  - 4\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\ntolerances:\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-ff717ce7",
+    "created": 1798024284,
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "```python\nimport numpy as np\n\n\ndef _bf16_rne(x):\n    \"\"\"Round a float32 array to bfloat16 precision using round-to-nearest-even.\n\n    Returns a new float32 array whose values are exactly representable in\n    bfloat16 (NaN payloads are preserved untouched).\n    \"\"\"\n    x = np.ascontiguousarray(x, dtype=np.float32)\n    u = x.view(np.uint32)\n\n    # NaN detection: exponent all ones and nonzero mantissa.\n    is_nan = (u & np.uint32(0x7FFFFFFF)) > np.uint32(0x7F800000)\n\n    # RNE: add 0x7FFF plus the low bit of the kept half, then truncate.\n    lsb = (u >> np.uint32(16)) & np.uint32(1)\n    rounded = (u + np.uint32(0x7FFF) + lsb) & np.uint32(0xFFFF0000)\n\n    out_u = np.where(is_nan, u, rounded)\n    return out_u.view(np.float32)\n\n\ndef kernel(table, indices):\n    \"\"\"\n    embedding_lookup\n\n    Parameters\n    ----------\n    table : NumPy array of shape (num_rows, num_features), bfloat16 values\n            stored in a float32 container.\n    indices : NumPy array of int32 token indices, each in-bounds for axis 0.\n\n    Returns\n    -------\n    out : new float32 array of shape indices.shape + table.shape[1:],\n          containing gathered rows quantized to bfloat16 (RNE).\n    \"\"\"\n    t = np.asarray(table, dtype=np.float32)\n    idx = np.asarray(indices)\n\n    if idx.ndim == 0:\n        idx = idx.reshape(1)\n\n    # General path: works for any table shape (R, F...) and any indices shape.\n    idx_int = idx.astype(np.intp, copy=False)\n\n    # np.take always returns a fresh copy (never a view of the input).\n    rows = np.take(t, idx_int, axis=0)\n\n    # Values are already bfloat16-quantized, so RNE is a no-op on well-formed\n    # inputs, but applying it guarantees the declared output dtype semantics\n    # for any float32 values that may arrive.\n    out = _bf16_rne(rows)\n\n    return np.ascontiguousarray(out, dtype=np.float32)\n```",
+          "role": "assistant",
+          "reasoning_content": "The task is to write an embedding lookup kernel. Inputs: table (11, 8) bfloat16 stored in float32 containers, indices (4,) int32. Output: (4, 8) bfloat16.\n\nKey points:\n- bfloat16 inputs are RNE-quantized values stored in float32 containers. So the input arrays are float32 dtype but represent bfloat16 values. Output should be declared dtype bfloat16 — but NumPy doesn't have native bfloat16. The convention: return float32 container with RNE-quantized bfloat16 values? The contract says \"Return one new NumPy-compatible array with the declared output shape and dtype.\" Since bfloat16 isn't a native NumPy dtype, the standard approach in these amebench tasks is to return float32 array whose values are bfloat16-quantized (RNE). Actually \"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\" So output should be float32 container with bfloat16 RNE-quantized values.\n\nImplementation: gather rows: out = table[indices] (copy, not view). Then quantize to bfloat16 via RNE: take float32 view as uint32, add rounding bias (0x7FFF + lsb), mask off low 16 bits. Handle NaN? Indices are in-bounds so no issue. Standard RNE bf16 rounding:\n\n```\nu = arr.view(np.uint32)\nrounded = (u + 0x7FFF + ((u >> 16) & 1)) & 0xFFFF0000\n```\n\nBut careful with NaN — inputs are embedding values, presumably normal. Also handle inf: adding bias to inf (0x7F800000) would give 0x7F807FFF & 0xFFFF0000 = 0x7F800000, fine. For NaN, mantissa bits could round oddly but fine.\n\nActually the standard trick: `u + 0x7FFF + ((u >> 16) & 1)` — for values that overflow to inf, that's correct behavior. For NaN, could turn NaN into inf? NaN has exponent all ones and nonzero mantissa. Adding 0x7FFF could carry into... mantissa rounding could make mantissa 0? If mantissa is 0x7FFF... hmm, NaN mantissa low bits: e.g., mantissa = 0x7F8000? Let's not overthink; embedding values are normal numbers. But to be safe, preserve NaN: mask where exponent is all ones and mantissa nonzero, keep as is.\n\nSimple approach:\n\n```python\nimport numpy as np\n\ndef _bf16_rne(x):\n    x = np.asarray(x, dtype=np.float32)\n    u = x.view(np.uint32)\n    nan = (~np.isfinite(x)) & (np.isnan(x) | False)\n    # better: detect NaN via u\n    is_nan = (u & 0x7FFFFFFF) > 0x7F800000\n    rounded = (u + np.uint32(0x7FFF) + ((u >> 16) & np.uint32(1))) & np.uint32(0xFFFF0000)\n    out = np.where(is_nan, u, rounded).view(np.float32)\n    return out\n```\n\nWait, np.where with uint32 arrays fine. But `u + 0x7FFF` may overflow uint32? Max uint32 value 0xFFFFFFFF + 0x7FFF wraps — for NaN case we replace anyway. For +inf 0x7F800000 + 0x7FFF = 0x7F807FFF, & mask = 0x7F800000, stays inf. Good. For negative inf 0xFF800000 + 0x7FFF = 0xFF807FFF -> 0xFF800000. Good.\n\nOverflow wraparound in uint32: NumPy uint32 addition wraps, fine.\n\nKernel:\n\n```python\ndef kernel(table, indices):\n    t = np.asarray(table)\n    idx = np.asarray(indices)\n    # validate in-bounds? indices are in-bounds per description; general path: support negative? Just use them.\n    rows = t[idx]  # advanced indexing creates a copy\n    out = _bf16_rne(np.asarray(rows, dtype=np.float32))\n    return out\n```\n\nBut wait — should we re-quantize? The table values are already bfloat16-quantized (stored in float32). Gathering rows doesn't change values, so they're already representable in bf16. Rounding again is a no-op for already-quantized values (RNE of a bf16 value is itself). So it's safe either way. But to be safe and general (e.g., if inputs weren't exactly quantized), applying RNE ensures declared dtype semantics. Actually applying RNE to already-quantized values is identity, so no harm.\n\nHmm, but should output be float32 container or should we attempt to return an actual bfloat16 dtype via ml_dtypes? We can't import ml_dtypes? The contract says \"You may use NumPy and the Python standard library.\" So no ml_dtypes. Return float32 array with quantized values — that's the standard convention for these tasks (\"stored in float32 containers\").\n\nGeneral path: handle arbitrary table shape (rows, features) and indices of any shape. Output shape = indices.shape + table.shape[1:]. Use np.take(table, indices, axis=0) which gives shape indices.shape + table.shape[1:]. That's general.\n\nAlso ensure we don't return a view: np.take returns a copy. Good. Also ensure indices dtype int — cast with astype(np.int64) maybe to avoid issues; np.take handles int32 fine.\n\nEdge: indices could be negative? Description says in-bounds Int32 token indices; assume non-negative. But to be general, maybe handle negative indices Python-style? np.take with negative indices would wrap (mode='raise' default raises for out-of-bounds but negative indices are allowed as wrap? Actually np.take with negative indices: they are interpreted as counting from the end, like indexing). That's fine.\n\nDeterministic, input-dependent, no mutation. Good.\n\nLet me also handle the case where table might be passed as float32 already (it will be). Use np.asarray(table, dtype=np.float32) to be safe — but careful: if table were passed as some other dtype, converting is fine.\n\nAlso handle empty indices gracefully — np.take handles.\n\nWrite final code:\n\n```python\nimport numpy as np\n\ndef _bf16_rne(x):\n    x = np.asarray(x, dtype=np.float32)\n    u = x.view(np.uint32)\n    is_nan = (u & np.uint32(0x7FFFFFFF)) > np.uint32(0x7F800000)\n    lsb = (u >> np.uint32(16)) & np.uint32(1)\n    rounded = (u + np.uint32(0x7FFF) + lsb) & np.uint32(0xFFFF0000)\n    out_u = np.where(is_nan, u, rounded)\n    return out_u.view(np.float32)\n\ndef kernel(table, indices):\n    t = np.asarray(table, dtype=np.float32)\n    idx = np.asarray(indices)\n    idx = idx.astype(np.intp, copy=False)\n    rows = np.take(t, idx, axis=0)\n    out = _bf16_rne(rows)\n    return np.ascontiguousarray(out, dtype=np.float32)\n```\n\nWait — `x.view(np.uint32)` requires x to be contiguous? view on non-contiguous may fail for changing dtype with different itemsize. np.take returns a new contiguous array, so fine. But to be safe, use np.ascontiguousarray before view.\n\nAlso `out_u.view(np.float32)` — out_u from np.where is contiguous new array. Fine.\n\nOne more consideration: the output shape for general path: indices shape (4,) + table shape[1:] (8,) = (4,8). Correct.\n\nShould I validate bounds and raise? Not necessary; description guarantees in-bounds. np.take default mode='raise' will raise for out-of-bounds, which is honest behavior.\n\nAlso note: \"Do not mutate or return an input or a view of an input.\" np.take copies. _bf16_rne creates new arrays. Good.\n\nReturn dtype: float32 container representing bfloat16. That matches the input convention.\n\nFinal answer: single Python file, no prose."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2304,
+      "prompt_tokens": 367,
+      "total_tokens": 2671,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1802
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  },
+  "elapsed_seconds": 4.186030958982883,
+  "finished_at": "2026-12-23T11:11:28.219999+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.00000125",
+    "input_cache_read": "7.5E-8"
+  },
+  "estimated_cost_usd": "0.003017625",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/embedding_lookup/repeat_3.py",
+      "--task",
+      "embedding_lookup",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:11:28.222244+00:00",
+    "elapsed_seconds": 0.1630008749780245,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 0.02,\n          \"case\": 0,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4201\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 0.02,\n          \"case\": 1,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4202\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 0.02,\n          \"case\": 2,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4203\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 0.02,\n          \"case\": 3,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4204\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 4201\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 4202\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 4203\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 4204\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"<class 'numpy.float32'>\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/embedding_lookup/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast\"\n  },\n  \"task\": \"embedding_lookup\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

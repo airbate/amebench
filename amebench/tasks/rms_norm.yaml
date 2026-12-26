@@ -1,0 +1,18 @@
+name: rms_norm
+op: rms_norm
+description: Root-mean-square normalization over the last dimension
+parameters: {eps: 1.0e-6}
+inputs:
+  - {name: x, shape: [4, 8], dtype: float32}
+  - {name: weight, shape: [8], dtype: float32}
+outputs:
+  - {name: out, shape: [4, 8], dtype: float32}
+hidden_tests:
+  - {seed: 1501, distribution: normal, shapes: {x: [3, 12], weight: [12]}}
+  - {seed: 1502, distribution: scale_3, shapes: {x: [5, 4], weight: [4]}}
+  - {seed: 1503, distribution: scale_0_01, shapes: {x: [2, 16], weight: [16]}}
+  - {seed: 1504, distribution: negative, shapes: {x: [6, 6], weight: [6]}}
+precision_test: {seed: 9501, shapes: {x: [3, 8], weight: [8]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

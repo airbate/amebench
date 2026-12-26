@@ -1,0 +1,23 @@
+COMMAND: ["docker", "run", "--rm", "-v", "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work", "-w", "/work", "amebench-riscv:latest", "bench", "/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/moe_dispatch_grouped_swiglu/repeat_2.c", "--task", "moe_dispatch_grouped_swiglu", "--proxy", "--json"]
+STDOUT:
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 8161,
+  "instret": 8174,
+  "iterations": 10,
+  "kernel": "/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/moe_dispatch_grouped_swiglu/repeat_2.c",
+  "max_abs_error": 9.5367431640625e-07,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=9.53674e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[3, 8]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "moe_dispatch_grouped_swiglu",
+  "validated": true,
+  "workload": "qemu_proxy"
+}
+
+STDERR:

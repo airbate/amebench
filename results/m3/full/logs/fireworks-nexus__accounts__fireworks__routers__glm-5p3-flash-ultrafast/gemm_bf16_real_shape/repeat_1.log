@@ -1,0 +1,24 @@
+COMMAND: ["docker", "run", "--rm", "-v", "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work", "-w", "/work", "amebench-riscv:latest", "bench", "/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c", "--task", "gemm_bf16_real_shape", "--proxy", "--json"]
+STDOUT:
+
+STDERR:
+error: RISC-V compilation failed with exit code 1: /work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c: In function ‘amebench_kernel’:
+/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c:55:43: error: ‘size_t’ undeclared (first use in this function)
+   55 |         const float *restrict arow = a + (size_t)i * (size_t)K;
+      |                                           ^~~~~~
+/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c:31:1: note: ‘size_t’ is defined in header ‘<stddef.h>’; this is probably fixable by adding ‘#include <stddef.h>’
+   30 | #include "amebench_abi.h"
+  +++ |+#include <stddef.h>
+   31 | 
+/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c:55:43: note: each undeclared identifier is reported only once for each function it appears in
+   55 |         const float *restrict arow = a + (size_t)i * (size_t)K;
+      |                                           ^~~~~~
+/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c:55:50: error: expected ‘,’ or ‘;’ before ‘i’
+   55 |         const float *restrict arow = a + (size_t)i * (size_t)K;
+      |                                                  ^
+/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c:56:50: error: expected ‘,’ or ‘;’ before ‘i’
+   56 |         float *restrict       orow = o + (size_t)i * (size_t)N;
+      |                                                  ^
+/work/results/m3/full/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/gemm_bf16_real_shape/repeat_1.c:64:54: error: expected ‘,’ or ‘;’ before ‘k’
+   64 |             const float *restrict brow = b + (size_t)k * (size_t)N;
+      |                                                      ^

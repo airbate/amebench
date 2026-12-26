@@ -1,0 +1,81 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "started_at": "2026-12-23T11:08:18.607255+00:00",
+  "request": {
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: top_k\nop: top_k\ndescription: Largest k values in descending order over the last dimension\nparameters:\n  k: 3\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\noutputs:\n- name: values\n  shape:\n  - 4\n  - 3\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-a33540b3",
+    "created": 1798024099,
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(x, k=3):\n    x = np.asarray(x)\n    if x.dtype != np.float32:\n        x = x.astype(np.float32)\n    k = int(k)\n    # Sort along the last dimension, then take the k largest in descending order.\n    sorted_desc = np.sort(x, axis=-1)[..., ::-1]\n    values = sorted_desc[..., :k]\n    # Ensure a contiguous, freshly-owned float32 array (not a view of the input).\n    values = np.ascontiguousarray(values, dtype=np.float32)\n    return values",
+          "role": "assistant",
+          "reasoning_content": "The task: implement a top_k kernel. Input x of shape (..., last dim), k=3 parameter. Wait — the contract says `kernel(*inputs)` and inputs are NumPy arrays in YAML order. The parameters (k) — how is it passed? The YAML lists parameters: k: 3. The submission contract says \"Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\" So inputs are just x. But k is a parameter... Hmm. Possibly the kernel signature should accept k as keyword? The contract says inputs are NumPy arrays in YAML order — only x is an input. Parameters might be passed as keyword arguments. To be safe, define kernel(x, k=3) or kernel(*inputs) with k default. Let me think: \"Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\" So kernel receives x. The parameter k=3 is fixed at 3 for this task, but general track: implement general path for other valid shapes. k could vary? The parameters section says k: 3. Probably the harness calls kernel(x, k=3) or kernel(x). Safest: def kernel(x, k=3): handle k possibly passed positionally or as keyword. Since inputs are arrays in YAML order, and k is a parameter not an input, likely passed as keyword argument. I'll define def kernel(x, k=3).\n\nImplementation: sort along last dimension descending, take first k. Need deterministic tie-breaking? Tolerances are for values; indices aren't output. Values output: largest k values descending. Use np.sort descending: np.sort(x, axis=-1)[..., ::-1][..., :k]. But careful with ties — values are the same regardless, so fine. But must not return a view of input — np.sort returns a copy, slicing gives a view of the copy, which is fine (it's a new array, not a view of input). Actually slicing a sorted copy yields a view of that new array; returning a view of a new array is fine, but to be safe use np.ascontiguousarray or copy. The requirement: \"Do not mutate or return an input or a view of an input.\" A view of the sorted copy is not a view of the input, so it's fine. But returning a non-contiguous view might be fine too. I'll make it contiguous anyway.\n\nHandle bfloat16: inputs stored as float32 containers, so x is float32. Use float32 accumulation — sorting doesn't need accumulation. Return dtype float32.\n\nGeneral shapes: handle arbitrary leading dims, k <= last dim. Also handle k as possibly numpy integer. Edge: if k > last dim? Probably valid inputs guarantee k <= last dim. Could pad? Just assume valid.\n\nAlso handle case where x might be passed with k positionally: def kernel(x, k=3). If harness calls kernel(x) then k=3 default. If kernel(x, 3) works too.\n\nAlso maybe parameters passed as keyword: kernel(x, k=3). Covered.\n\nDeterministic: np.sort is stable? np.sort default quicksort not stable, but values output identical regardless of stability since we only output values. Fine.\n\nNaN handling: np.sort puts NaNs at the end; descending order would put NaNs last. \"Largest k values\" — with NaN, ambiguous. Tolerances suggest no NaNs. Keep simple.\n\nWrite code:\n\nimport numpy as np\n\ndef kernel(x, k=3):\n    x = np.asarray(x)\n    k = int(k)\n    sorted_desc = np.sort(x, axis=-1)[..., ::-1]\n    values = np.ascontiguousarray(sorted_desc[..., :k]).astype(x.dtype, copy=False)\n    return values\n\nWait — dtype: declared output dtype float32. x is float32. If x were something else (general track?), return declared dtype — but we only know float32 from YAML. Use x.dtype to preserve. Actually \"Return one new NumPy-compatible array with the declared output shape and dtype.\" Declared dtype is float32. If input is bfloat16-quantized float32, x.dtype is float32. So astype(np.float32)? But general track other shapes — dtype presumably stays float32. Safer: result dtype = x.dtype if x.dtype == np.float32 else np.float32? Hmm. Just compute in float32: x.astype(np.float32, copy=False) first? If input is float32 already, no copy. Then sort. Return float32.\n\nActually simplest: values = np.sort(x.astype(np.float32, copy=False), axis=-1)[..., ::-1, ...] take k, then ensure float32 and contiguous, and ensure it's a new array (not view of input). np.sort always returns new array. Slicing view of that new array — fine, but I'll copy to be safe? Copy adds overhead but safe. np.ascontiguousarray on a reversed slice will copy since it's negative-strided. Good.\n\nEdge: k could exceed last dim — then slice just returns all, shape mismatch. Could pad with -inf? Spec says largest k values; assume k <= n. I'll leave as is, maybe handle gracefully by padding with -inf? That changes shape semantics. I'll just assume valid.\n\nAlso handle 1-D input: axis=-1 works, shape (k,). Good.\n\nAlso k might be passed as part of inputs? \"Inputs are NumPy arrays in the YAML order above\" — only x. Parameters separate. I'll also accept k via keyword-only? No, positional fallback fine.\n\nFinal code:\n\nimport numpy as np\n\ndef kernel(x, k=3):\n    x = np.asarray(x)\n    if x.dtype != np.float32:\n        x = x.astype(np.float32)\n    k = int(k)\n    out = np.sort(x, axis=-1)[..., ::-1][..., :k]\n    out = np.ascontiguousarray(out, dtype=np.float32)\n    return out\n\nnp.ascontiguousarray with dtype copies if needed. Since slice is negative stride, it copies. Good — new array, not view of input.\n\nOne more consideration: descending order with equal values — fine.\n\nShould I handle k > n by raising? Just let slicing produce smaller shape; or better, to strictly meet \"declared output shape\", assume valid inputs. Fine.\n\nReturn exactly one Python source file, no prose."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1460,
+      "prompt_tokens": 356,
+      "total_tokens": 1816,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1334
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  },
+  "elapsed_seconds": 2.7694395830039866,
+  "finished_at": "2026-12-23T11:08:21.376707+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.00000125",
+    "input_cache_read": "7.5E-8"
+  },
+  "estimated_cost_usd": "0.001958500",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/top_k/repeat_2.py",
+      "--task",
+      "top_k",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:08:21.378701+00:00",
+    "elapsed_seconds": 0.18202325000311248,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2001\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2002\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2003\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2004\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 2001\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 2002\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 2003\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 2004\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        3\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        3\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast/top_k/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast\"\n  },\n  \"task\": \"top_k\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

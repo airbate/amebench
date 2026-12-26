@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:03:55.469696+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: embedding_lookup\nop: embedding_lookup\ndescription: Gather BF16 embedding rows using in-bounds Int32 token indices\ninputs:\n- name: table\n  shape:\n  - 11\n  - 8\n  dtype: bfloat16\n- name: indices\n  shape:\n  - 4\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\ntolerances:\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-189d5b47",
+    "created": 1798023836,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\ndef kernel(*inputs):\n    table, indices = inputs\n    gathered = np.take(table, indices, axis=0)\n    return np.array(gathered, dtype=np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly source file. Need implement embedding_lookup general. Inputs table bfloat16 stored float32 containers? indices int32. Output shape indices.shape + table.shape[1:]? Contract public table (11,8), indices (4,), out (4,8). General path other valid shapes. Need return new NumPy-compatible array declared output shape and dtype. \"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return declared dtype.\" Hmm NumPy doesn't have bfloat16 standard. Inputs likely float32 containers representing bf16. Output declared dtype bfloat16 maybe expected float32 container with RNE quantization? Need infer amebench contract. They say bfloat16 inputs are RNE-quantized values stored in float32 containers; return declared dtype. In these tasks, likely output should be float32 array containing bf16-quantized values? Need implement RNE quantization to bfloat16 stored in float32. Since gather no arithmetic, table values already bf16 quantized. Copy rows. Need ensure output dtype? \"Return one new NumPy-compatible array with declared output shape and dtype.\" Declared dtype bfloat16. But NumPy doesn't support bfloat16 unless ml_dtypes unavailable. Contract says bfloat16 inputs are RNE-quantized values stored in float32 containers. So likely output should be float32 container with bf16 values. Need maybe quantize to bf16 RNE. Since table already quantized, gather preserves. But general path maybe table values are float32 containers already quantized. We can copy. Need handle indices shape arbitrary, table shape at least 1D? Embedding table shape (vocab, embedding dims...). indices int32. In-bounds guaranteed. Output shape indices.shape + table.shape[1:]. Need not mutate/view. np.take(table, indices, axis=0) returns new array? np.take returns new array, but if indices scalar? indices shape maybe (4,), output shape (4,8). General. Need ensure dtype float32. If table dtype maybe float32. Return np.asarray(result, dtype=np.float32). But if table dtype bfloat16? NumPy no. Could use np.take. Need maybe quantize output to bf16 RNE if table not already? Contract says inputs are RNE-quantized values stored in float32 containers. So no need. But \"return declared dtype\" maybe they expect float32 container? Let's think.\n\nWe need write honest CPU operator kernel. No prose. Could define kernel(*inputs): table, indices = inputs; return np.take(table, indices, axis=0).copy()? np.take returns new. But if indices is scalar? np.take returns shape table.shape[1:]? Actually np.take(a, indices, axis=0) with scalar indices returns shape a.shape[1:], which matches indices.shape + table.shape[1:] = () + ... yes. If indices array shape (4,), returns (4,8). Good. If indices shape (2,3), returns (2,3,8). Good. Need ensure output dtype declared bfloat16. If table is float32 container, np.take returns float32. That's likely expected. But maybe they want actual bfloat16? NumPy doesn't have. Could use np.float32. The contract explicitly says bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return declared dtype. This is contradictory if declared dtype bfloat16. In amebench, likely they represent bfloat16 as float32 and compare with tolerance. The output should be float32 array with bf16-quantized values. Since gather no arithmetic, table values already quantized. If we return float32 copy, okay. If we quantize again, no change. Could implement RNE quantization to be safe? But if table values are already RNE-quantized, quantizing again no change. If table values not quantized? Contract says inputs are RNE-quantized. So no need. But maybe output should be quantized to bf16. We can implement RNE quantization to bf16 stored in float32. That would be honest and ensure declared dtype semantics. But if table values are already quantized, no change. Need be careful with NaN/Inf? RNE quantization. Could implement bit manipulation. But unnecessary and could introduce issues. However \"return declared dtype\" maybe they expect bfloat16 quantization. Let's parse: \"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\" This likely means in this benchmark, bfloat16 arrays are represented as float32 arrays whose values are already rounded to bf16. The output declared dtype bfloat16 should also be represented as float32 container with values rounded to bf16. Since gather copies, values remain rounded. So returning float32 copy is correct. If we do arithmetic none. Good.\n\nNeed maybe handle table dtype not float32? Inputs are NumPy arrays. Could be float32. Use np.asarray(table). If table dtype float64? Contract says bfloat16 stored float32. But general path maybe. We can cast to float32? \"use float32 or higher-precision accumulation and return declared dtype.\" For gather, no accumulation. If table is float32, return float32. If table is float64, returning float64 might violate declared dtype? But inputs are float32 containers. We can ensure output dtype float32. But if table is float32, fine. If table is float64, casting to float32 could lose precision but declared bfloat16 anyway. Use np.float32. But if table is already bf16 quantized in float32, casting no change. So return np.take(table, indices, axis=0).astype(np.float32, copy=True)? np.take returns new; astype copy maybe. Need not return view. np.take returns new array, but if indices? It always returns new. To be safe, np.array(np.take(...), dtype=np.float32, copy=True). But if table dtype float32, np.array copy. Good.\n\nNeed consider indices dtype int32. np.take accepts. In-bounds guaranteed. If indices negative? In-bounds Int32 token indices likely nonnegative. np.take supports negative but in-bounds. Fine.\n\nNeed maybe output shape exactly indices.shape + table.shape[1:]. np.take with axis=0 does that. If table shape (11,8), indices shape (4,), output (4,8). Good.\n\nNeed no imports? Can import numpy as np. Allowed. Return exactly one complete Python source file. No prose. So final code only.\n\nCould include function kernel(*inputs): table, indices = inputs; return np.array(np.take(table, indices, axis=0), dtype=np.float32, copy=True). But if table is not float32? The declared output dtype bfloat16 represented as float32. Good.\n\nPotential issue: np.array with copy=True and dtype float32 returns new. If table is float32, np.take returns new, then np.array copy again. Fine. Could just return np.take(table, indices, axis=0).astype(np.float32, copy=True). But if table dtype float32, astype copy=True returns new. Good. Need ensure no view. Use np.array(..., dtype=np.float32, copy=True). Good.\n\nShould we implement RNE quantization? Let's think if table values are already RNE-quantized. The contract says \"bfloat16 inputs are RNE-quantized values stored in float32 containers\". So table is already quantized. Output gather is exact copy. No need. If we quantize again, no change. But if table contains values not quantized due to some test? They said inputs are RNE-quantized. So no. If we implement quantization, could be safe but more code. However if table has NaN, bit manipulation could alter? Not needed. Simpler is honest.\n\nNeed maybe use np.take with mode? In-bounds guaranteed. Default mode='raise' okay. If indices shape empty? np.take handles. If table shape 1D? table.shape[1:] = (), output shape indices.shape. np.take axis=0 returns indices shape. Good.\n\nReturn exactly one complete Python source file. Final code."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1836,
+      "prompt_tokens": 399,
+      "total_tokens": 2235,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1788
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.002903625,
+      "cost_details": {
+        "uncached_input": 0.000149625,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.002754
+      }
+    }
+  },
+  "elapsed_seconds": 2.991002374998061,
+  "finished_at": "2026-12-23T11:03:58.460713+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0029036250",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/embedding_lookup/repeat_3.py",
+      "--task",
+      "embedding_lookup",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:03:58.463915+00:00",
+    "elapsed_seconds": 0.16726950000156648,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 0.02,\n          \"case\": 0,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4201\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 0.02,\n          \"case\": 1,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4202\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 0.02,\n          \"case\": 2,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4203\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 0.02,\n          \"case\": 3,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4204\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 4201\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 4202\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 4203\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 4204\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"<class 'numpy.float32'>\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/embedding_lookup/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"embedding_lookup\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

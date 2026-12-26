@@ -1,0 +1,83 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T10:41:23.513678+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: moe_grouped_gemm\nop: moe_grouped_gemm\ndescription: Packed variable-length expert groups multiplied by their corresponding\n  BF16 weight matrices\ninputs:\n- name: x\n  shape:\n  - 7\n  - 6\n  dtype: bfloat16\n- name: weights\n  shape:\n  - 3\n  - 6\n  - 5\n  dtype: bfloat16\n- name: group_offsets\n  shape:\n  - 4\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 7\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-8d50a728",
+    "created": 1798022484,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    x, weights, group_offsets = inputs\n\n    x_arr = np.asarray(x, dtype=np.float64)\n    w_arr = np.asarray(weights, dtype=np.float64)\n    offsets = np.asarray(group_offsets, dtype=np.int64)\n\n    num_rows = x_arr.shape[0]\n    out_features = w_arr.shape[2]\n    num_groups = w_arr.shape[0]\n\n    out = np.zeros((num_rows, out_features), dtype=np.float32)\n\n    for group in range(num_groups):\n        start = int(offsets[group])\n        end = int(offsets[group + 1])\n        if end > start:\n            result = np.matmul(x_arr[start:end], w_arr[group])\n            out[start:end] = result.astype(np.float32)\n\n    return out",
+          "role": "assistant",
+          "reasoning_content": "We need craft code only. Need understand task. Inputs x shape (7,6) bf16 stored float32 containers? weights (3,6,5), group_offsets (4,) int32. Output (7,5) float32. Grouped GEMM: offsets define boundaries for 3 experts? group_offsets length 4, likely cumulative row offsets [0, ..., ..., 7]. For each group e, rows x[offsets[e]:offsets[e+1]] multiplied by weights[e] (6x5). Need general path valid shapes. Need handle offsets maybe arbitrary length = weights.shape[0]+1. x rows N, K, weights E,K,Nout. Output N,Nout float32. Accumulate float32 or higher. Inputs bf16 quantized stored float32 containers. Just np.matmul float32. Need not mutate. Return new array. Could use loops. Need ensure dtype float32. General shapes. group_offsets int32. Potential offsets maybe not starting 0? Usually cumulative. Need robust. Could validate? No need. Need output zeros for unassigned? Contract likely offsets partition rows. General path. Use np.asarray(x, dtype=np.float32), weights. But \"Do not return view input\". New output. np.zeros. For each expert, start/end offsets. Slice and matmul. If empty skip. Accumulation float32. np.matmul float32. Could use einsum? matmul. Need maybe bfloat16 inputs stored float32 containers means values already quantized. Fine.\n\nPotential issue group_offsets shape 4 and weights 3. General. If offsets maybe [0,2,5,7]. Use int. Output shape x.shape[0], weights.shape[2]. K match. Could use np.dot. Ensure no mutation. Return out.\n\nNeed exactly source no prose. Could define kernel(*inputs). Maybe unpack. Use np. No imports forbidden? import numpy as np allowed. Return. Need perhaps handle offsets not covering all rows? Initialize zeros. If overlapping? sequential assignment. Fine.\n\nCould accumulation use float64? Contract says float32 or higher. Float32 matmul likely tolerance. BF16 inputs and output float32 tolerance tight 1e-5 relative, 1e-6 abs. Float32 accumulation should be okay? Matrix K=6. General K maybe larger. np.matmul float32 accumulation. Tolerance float32 1e-5. Fine. Could use float64 accumulation to be safer, then cast float32. But inputs are float32 containers representing bf16. Using float64 dot then cast gives accurate. Allowed. Performance CPU maybe okay. General. Use np.asarray(..., dtype=np.float64) for accumulation? Output float32. This is higher precision. But weights/x maybe float32. Convert. Could be memory. Fine. However \"honest CPU operator kernel\" maybe performance not judged? General. Use float64 accumulation. But if huge arrays, memory overhead. Yet task small. General path. Could use np.matmul on float32. Tolerance 1e-5. Float64 safer. Need not precision reduction. Use float64.\n\nPotential subtlety: bfloat16 inputs are RNE-quantized values stored in float32 containers. They may be passed as float32. Converting to float64 exact. Good.\n\nCould avoid hardcoding. Code:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    x, weights, group_offsets = inputs\n    x = np.asarray(x, dtype=np.float64)\n    weights = np.asarray(weights, dtype=np.float64)\n    offsets = np.asarray(group_offsets, dtype=np.int64)\n    n = x.shape[0]\n    out_dim = weights.shape[2]\n    out = np.zeros((n, out_dim), dtype=np.float32)\n    num_groups = weights.shape[0]\n    for g in range(num_groups):\n        start = int(offsets[g])\n        end = int(offsets[g+1])\n        if end > start:\n            # clamp? valid. \n            out[start:end] = np.matmul(x[start:end], weights[g]).astype(np.float32)\n    return out\n\nNeed if offsets length maybe num_groups+1. Good. If start/end negative? no. If end > n? valid no. Could clamp? Not needed. If offsets not sorted? valid. Maybe group_offsets could be [0, 2, 5, 7]. Good.\n\nShould we use np.dot? matmul. Output new. No view. Good.\n\nNeed exactly one complete Python source file no markdown. Final code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1170,
+      "prompt_tokens": 468,
+      "total_tokens": 1638,
+      "completion_tokens_details": {
+        "reasoning_tokens": 980
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0019305,
+      "cost_details": {
+        "uncached_input": 0.00017549999999999998,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0017549999999999998
+      }
+    }
+  },
+  "elapsed_seconds": 2.3237829169956967,
+  "finished_at": "2026-12-23T10:41:25.837490+00:00",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0019305000",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "provider": "fireworks-nexus",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__moe_grouped_gemm.py",
+      "--task",
+      "moe_grouped_gemm",
+      "--agent",
+      "eval_matrix",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:41:25.839233+00:00",
+    "elapsed_seconds": 0.15163812501123175,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            9,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            9,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3801\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            7\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            7\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3802\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            8,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            8,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3803\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            11,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            11,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3804\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 3801\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 3802\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 3803\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 3804\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        7,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        7,\n        4\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast__moe_grouped_gemm.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"moe_grouped_gemm\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:57:28.995773+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: fp8_blockwise_dequant_gemm\nop: fp8_blockwise_dequant_gemm\ndescription: Software E4M3FN decode and two-dimensional 128x128 block-scale dequantization\n  followed by GEMM\ntrack: general\nparameters:\n  fp8_format: E4M3FN\n  exponent_bias: 7\n  block_size: 128\n  nan_encodings:\n  - 127\n  - 255\n  legal_inputs: finite_only\ninputs:\n- name: a\n  shape:\n  - 3\n  - 130\n  dtype: uint8\n- name: b\n  shape:\n  - 130\n  - 5\n  dtype: uint8\n- name: a_scales\n  shape:\n  - 1\n  - 2\n  dtype: float32\n- name: b_scales\n  shape:\n  - 2\n  - 1\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 3\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: A/B bytes are E4M3FN (bias 7, subnormal=mantissa*2^-9, 0x7f/0xff NaN\n  and excluded from legal inputs). Positive FP32 scales are indexed [floor(row/128),floor(col/128)]\n  for each operand. Decode and scale before FP32 GEMM accumulation; output FP32. Oracle\n  uses FP64 for an independent bound.\ntolerance_basis: Exact software decode plus existing BF16 GEMM tolerance; special\n  bytes and non-integral block tails are mandatory cases.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-1cc5f6ae",
+    "created": 1798167449,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\nstatic inline float decode_e4m3fn(uint8_t x)\n{\n    const uint32_t sign = ((uint32_t)x & 0x80u) << 24;\n    const uint32_t exponent = ((uint32_t)x >> 3) & 0x0fu;\n    const uint32_t mantissa = (uint32_t)x & 0x07u;\n    union {\n        uint32_t u;\n        float f;\n    } value;\n\n    if (exponent == 0u) {\n        const float magnitude = (float)mantissa * 0x1p-9f;\n        return (x & 0x80u) ? -magnitude : magnitude;\n    }\n\n    if (exponent == 15u && mantissa == 7u) {\n        value.u = sign | 0x7fc00000u;\n        return value.f;\n    }\n\n    value.u = sign | ((exponent + 120u) << 23) | (mantissa << 20);\n    return value.f;\n}\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const uint8_t *a = (const uint8_t *)inputs[0].data;\n    const uint8_t *b = (const uint8_t *)inputs[1].data;\n    const float *a_scales = (const float *)inputs[2].data;\n    const float *b_scales = (const float *)inputs[3].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t m = inputs[0].shape[0];\n    const uint64_t k_dim = inputs[0].shape[1];\n    const uint64_t n = inputs[1].shape[1];\n    const uint64_t a_scale_cols = inputs[2].shape[1];\n    const uint64_t b_scale_cols = inputs[3].shape[1];\n\n    for (uint64_t i = 0; i < m; ++i) {\n        const uint64_t a_scale_row = (i >> 7) * a_scale_cols;\n\n        for (uint64_t j = 0; j < n; ++j) {\n            float acc = 0.0f;\n\n            for (uint64_t k = 0; k < k_dim; ++k) {\n                const uint64_t k_block = k >> 7;\n                const float a_value =\n                    decode_e4m3fn(a[i * k_dim + k]) *\n                    a_scales[a_scale_row + k_block];\n                const float b_value =\n                    decode_e4m3fn(b[k * n + j]) *\n                    b_scales[k_block * b_scale_cols + (j >> 7)];\n\n                acc += a_value * b_value;\n            }\n\n            out[i * n + j] = acc;\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should reason implementation robust general shapes, E4M3FN decode, scales indexing, FP32 GEMM accumulation. Should understand contract. Inputs a MxK uint8, b KxN uint8, a_scales ceil(M/128) x ceil(K/128), b_scales ceil(K/128) x ceil(N/128). out MxN float. Decode and scale before FP32 GEMM accumulation. Should have exact software decode. Should avoid NaN legal finite only. E4M3FN: sign bit, exponent 4 bits bias7, mantissa3. Normal value (-1)^s * 2^(e-7)*(1+m/8), e 1..14? e=15 m=7 NaN, other e=15 finite? E4M3FN max 448 e=15 m=6 => 1.75*256=448. e=15 m=7 NaN. Subnormal m*2^-9. Zero e=0 m=0. Decode using integer arithmetic or ldexpf. Should have FP32 values exact (all representable). Scale float positive. Dequant product float? \"Decode and scale before FP32 GEMM accumulation\" likely dequantized float = decode * scale in FP32, then sum FP32. Oracle uses FP64 independent bound. Tolerance. Should implement float av = decode * a_scales[...], bv similarly, acc += av*bv float. C compiler may fuse? RISC-V static compile flags unknown. FP32 accumulation. Use float acc, product float. Could decode via bit manipulation to float to avoid libm and exact. Simplest:\nstatic float fp8_e4m3fn_decode(uint8_t x) {\n unsigned sign=x&0x80, exp=(x>>3)&0xf, mant=x&7;\n float mag;\n if(exp==0) mag = (float)mant * 0x1p-9f;\n else mag = ldexpf(1.0f + (float)mant*0.125f, (int)exp-7);\n return sign ? -mag : mag;\n}\nAll exact. Could construct bits:\nif exp==0 subnormal values m*2^-9 = m * 0.001953125. exact. normals. ldexpf okay. Performance small but general perhaps optimize table 256 decode static? Can't static initialize floats easily but function. Could use bit operations to convert. Should have no hardcode public shapes. Use runtime shapes. Validate ndim? Valid shapes. M=inputs[0].shape[0], K etc. scale shapes runtime. block size fixed 128. Index scale a[(i/128)*a_scale_cols + k/128], b[(k/128)*b_scale_cols + j/128]. Output contiguous. Could loop i,j, acc k. Dequant each repeatedly. General path. Could precompute dequant a and b? malloc allowed, but no need. Performance perhaps task benchmark expects kernel. \"honest RISC-V C operator kernel\" likely correctness primary. Could optimize decode and scale. Should consider accumulation semantics and tolerance. Public M3 K130 N5. Values potentially large, scales. FP32 accumulation error within tolerance. Oracle FP64 independent bound. User expects exact software decode plus existing BF16 GEMM tolerance weird. Should output close.\n\nPotential issue C floating contraction and excess precision? RISC-V uses float operations. acc += av*bv may compile fmadd.s (fused) which is FP32 accumulation with one rounding vs separate. Tolerance okay. \"Decode and scale before FP32 GEMM accumulation\" means dequantized values float. Use float. Could use no BF16. Output.\n\nCould optimize by precompute scale per block and decode. General path for other valid shapes includes M,K,N zero? GEMM shapes perhaps positive. Scales positive. Should have no mutation. Include stddef? header stdint. Use uint64_t for dimensions and indices. size_t perhaps include stddef. Loop uint64_t. Scale cols from shape[1]. out shape. No need outputs ndim. Use pointers.\n\nCould decode via integer to float bit construction to avoid libm and ensure exact:\nE4M3 subnormal m*2^-9. m 1..7. Can just `(float)mant * 0.001953125f`. Normal `((float)(8+mant) * 0.125f) * exp2f...` but ldexpf exact. Could use construct float bits directly:\nFor normal e>=1, value = (8+m)*2^(e-10)? Since (1+m/8)*2^(e-7) = (8+m)*2^(e-10). Float representation normal. FP32 exponent field E = (e-7)+127 = e+120. mantissa field m<<20. So bits = ((uint32_t)(e+120)<<23) | ((uint32_t)m<<20). sign <<24? sign bit x&0x80 maps to uint32 sign <<24. For e=0 subnormal, could normalize m:\nm=1 => 2^-9, float exponent field 118 (127-9), mantissa0.\nm=2 =>2^-8 exp119\nm=3 =>1.5*2^-8? 3*2^-9 =1.5*2^-8, exp119, mantissa 0x400000.\nm=4 =>2^-7 exp120\nm=5 =>1.25*2^-7 exp120 mantissa 0x200000? 5/4=1.25 yes.\nm=6 =>1.5*2^-7 exp120 mantissa0x400000\nm=7=>1.75*2^-7 exp120 mantissa0x600000.\nCould generic normalize via while or use float multiplication. Simpler arithmetic exact and no alias issues. `union { uint32_t u; float f; }` type punning union allowed implementation-defined? C common. Could use memcpy. Not needed.\n\nArithmetic decode:\nif exp ==0: v=(float)mant * 0x1p-9f\nelse: v=(float)(8+mant) * 0x1p-3f; then scale by powers. Could use `ldexpf(v, exp-7)`. Libm available. Performance perhaps ldexpf costly. Could precompute power table `static const float scale[16]`? e 1..15, powers 2^-6..2^8. `v = (1.0f + mant*0.125f) * pow2[exp]`; pow2[0] unused. static const float powers[16] = {0, 0x1p-6f,...0x1p8f}. All exact. Or direct bit conversion efficient.\n\nCould create 256-entry table at runtime? no.\n\nFunction:\nstatic inline float decode_e4m3fn(uint8_t x) {\n    uint32_t sign = ((uint32_t)x & 0x80u)<<24;\n    uint32_t exp = ((uint32_t)x>>3)&0xfu;\n    uint32_t mant = x&7u;\n    union {uint32_t u; float f;} v;\n    if(exp==0u) {\n       float mag=(float)mant * 0x1p-9f;\n       return (x&0x80)?-mag:mag;\n    }\n    v.u = sign | ((exp+120u)<<23) | (mant<<20);\n    return v.f;\n}\nFor NaN x=0x7f/0xff excluded. If encountered, this constructs NaN? exp15 mant7 => float exponent135 (value finite 1.875*256=480) not NaN. But legal excludes, no need. Could handle NaN to NAN but not needed. General valid only finite. Negative zero: sign path for subnormal returns -mag if sign, so -0.0 for mant0. Good. Normal union sign. E4M3 max correct: exp15+120=135 => unbiased8, mantissa m/8. m6 448. Good.\n\nCould avoid union and use `ldexpf`. Honest clarity more important. Use bit conversion via memcpy? Include string.h. Union acceptable GCC RISC-V. Static inline.\n\nLoop optimization: For each i,j, k loop, compute block scales each k (division by 128 compile shift). a_scales row constant per i but k block changes. b scale. Could block k to improve:\nfor i\n for j\n  float acc=0\n  for k=0;k<K;k++:\n    float av=decode(a[i*K+k]) * a_scales[(i>>7)*asN+(k>>7)];\n...\nThis is straightforward. Public 1950 operations. General perhaps large performance but acceptable. Could precompute dequantized B? Memory allocation risk. No need.\n\nQuestion wording \"Write an honest RISC-V C operator kernel\" likely evaluation compile. Should have exactly source. Could include only header. Use `uint64_t` dimensions. Output tensor data. `const uint8_t *a = (const uint8_t *)inputs[0].data;` etc. `const float *`. `float *out`.\n\nPotential alias outputs to inputs no. I don't.\n\nScale layout: a_scales shape [1,2] for M3 K130. b_scales [2,1]. index correct. For each operand [floor(row/128),floor(col/128)] where A row i col k, B row k col j. Good.\n\nAccumulation order k ascending. FP32. Dequant product: `float av = fp8... * as[...]`; `float bv...`; `acc += av * bv;`. Compiler might keep acc in register (float). RISC-V no x87. Good.\n\nCould use `uint64_t kblock = k >> 7`. block size fixed 128. No hardcoding public shapes, block size allowed. Runtime scale shapes. If a_scales ndim perhaps flattened? exact 2D. Good.\n\nShould I honor output initialized? overwrite all M*N.\n\nNo need special nan. Could decode NaN to NAN for completeness but legal finite only. If use bit conversion, 0x7f maps 480 not NaN violating description software decode perhaps tests exclude. Could implement NaN semantics using `NAN` if exp==15 && mant==7, but no legal inputs. Better honest decode include `if (exp == 15 && mant ==7) return sign ? -NAN : NAN;` requires math.h. But unnecessary and could affect performance. Could use arithmetic decode and `if` return `0.0f/0.0f` bad. Include math.h and NAN. Contract legal finite only. No need.\n\nPotential strict tolerance: User might expect dequantization multiplication in float and GEMM float. Yes.\n\nCould improve exactness by use double? No, declared FP32 accumulation, using double would differ but within tolerance likely. Must honor FP32. Use float.\n\nOne nuance: C `acc += av*bv` may FMA, which is allowed? \"FP32 GEMM accumulation\" FMA is FP32. Fine.\n\nOne nuance: scales positive FP32, dequant values could overflow to inf if huge scale? Legal finite inputs but scales positive perhaps finite. Output perhaps finite. No concern.\n\nCould use `size_t` but uint64. Pointer arithmetic uint64 accepted.\n\nRespond code only. Should decide decode implementation readability. Use `ldexpf` requires libm available, static link. But performance and exact. Bit union best. Include no math. Subnormal calculation exact. NaN excluded. Could comment NaN excluded. Comments okay. Complete source.\n\nPerhaps strict aliasing union accepted under GCC. C standard union type punning implementation-defined but supported. Could avoid by `memcpy`, but overhead optimized. Or decode all via arithmetic and powers table. Simpler no aliasing concerns:\nstatic float decode(uint8_t x) {\n static const float pow2[16] = {\n  0.0f, 0x1p-6f, 0x1p-5f,... 0x1p8f\n };\n unsigned e...\n float v;\n if(e==0) v=(float)m*0x1p-9f;\n else v=(1.0f+(float)m*0.125f)*pow2[e];\n return sign?-v:v;\n}\nAll exact. 16 constants. More code but clear. Could compute normal using `ldexpf` and no table. I'd use bit conversion with union and handle subnormal. This is honest and efficient.\n\nCheck subnormal sign negative zero: `float mag = ...; return (x & 0x80u) ? -mag : mag;`. For x=0x80, mag +0, return -0. Good.\n\nNormal exp bits: `(exp + 120u) << 23`. exp=1 =>121, unbiased -6, value 1*2^-6 =0.015625 correct min normal. E4M3 subnormal max 7*2^-9=.013671875. Good.\nx=0x08 exp1 m0 => bits 0x3c800000? exponent121=0x3c800000 =0.015625 yes.\nx=0x38 exp7 => exponent127 1.0.\nx=0x7e exp15 m6 => exponent135, mant .75 => 448. Good.\nsign map `(uint32_t)(x & 0x80u) << 24` =0x80000000. Good.\n\nNaN input 0x7f would 480, but excluded. Could handle to be semantically complete:\nif (exp == 15u && mant == 7u) { v.u = sign | 0x7fc00000u; return v.f; }\nThis costs branch predictable and honest. Legal finite only but no harm. E4M3FN NaN encodings exactly. Add. Then decode full spec. Output NaN if illegal, fine.\n\nNo need check itemsize etc.\n\nGeneral path other valid shapes. Scale columns from shape. If K=0, scales shape second dimension 0, loops no access, output zeros. M or N zero loops. Good.\n\nPotential integer `i * k_dim` overflow only huge impossible. Fine.\n\nCould block loops to avoid repeated scale indexing and decode. Not needed.\n\nOne thought: \"tolerance_basis: Exact software decode plus existing BF16 GEMM tolerance\" Perhaps A/B dequantized values need BF16 quantization? Description says FP32 GEMM. No.\n\nRespond."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 3725,
+      "prompt_tokens": 925,
+      "total_tokens": 4650,
+      "completion_tokens_details": {
+        "reasoning_tokens": 3093
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 924
+      },
+      "cost": 0.093592,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.00046199999999999995,
+        "cache_write": 0.0,
+        "output": 0.093125
+      }
+    }
+  },
+  "elapsed_seconds": 9.106119042029604,
+  "finished_at": "2026-12-25T02:57:38.101850+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "fp8_blockwise_dequant_gemm",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0935920",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.c",
+      "--task",
+      "fp8_blockwise_dequant_gemm",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:57:38.103888+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 1.1590373329818249,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 60912,\n  \"instret\": 60928,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.c\",\n  \"max_abs_error\": 0.00048828125,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=0.000488281). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[2, 5]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"fp8_blockwise_dequant_gemm\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 60912,
+    "instret": 60928,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.c",
+    "max_abs_error": 0.00048828125,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=0.000488281). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[2, 5]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "fp8_blockwise_dequant_gemm",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "fp8_blockwise_dequant_gemm",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 925,
+    "completion_tokens": 3725,
+    "total_tokens": 4650,
+    "cached_prompt_tokens": 924,
+    "gateway_elapsed_seconds": 9.106119042029604,
+    "bench_elapsed_seconds": 1.1590373329818249,
+    "estimated_cost_usd": 0.093592,
+    "gateway_reported_cost_usd": 0.093592,
+    "validated": true,
+    "cycles": 60912,
+    "instret": 60928,
+    "max_abs_error": 0.00048828125,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/fp8_blockwise_dequant_gemm/repeat_2.log",
+    "repeat": 2
+  }
+}

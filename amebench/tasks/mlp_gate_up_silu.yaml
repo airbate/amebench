@@ -1,0 +1,20 @@
+name: mlp_gate_up_silu
+op: mlp_gate_up_silu
+description: Fused SwiGLU gate/up projections, SiLU activation, and elementwise multiplication
+inputs:
+  - {name: x, shape: [3, 6], dtype: bfloat16}
+  - {name: gate, shape: [6, 5], dtype: bfloat16}
+  - {name: up, shape: [6, 5], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [3, 5], dtype: float32}
+hidden_tests:
+  - {seed: 3701, distribution: normal, shapes: {x: [2, 9], gate: [9, 3], up: [9, 3]}}
+  - {seed: 3702, distribution: scale_3, shapes: {x: [5, 4], gate: [4, 8], up: [4, 8]}}
+  - {seed: 3703, distribution: scale_0_01, shapes: {x: [1, 2], gate: [2, 6], up: [2, 6]}}
+  - {seed: 3704, distribution: negative, shapes: {x: [4, 7], gate: [7, 4], up: [7, 4]}}
+precision_test: {seed: 9371, shapes: {x: [3, 8], gate: [8, 4], up: [8, 4]}}
+real_model_workload: {model: Qwen3-8B, operation: fused_SwiGLU, shape: "x[S,4096], gate/up[4096,12288], down input[S,12288], S=128 representative", dtype: bfloat16_to_float32, source_ref: qwen3_config}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

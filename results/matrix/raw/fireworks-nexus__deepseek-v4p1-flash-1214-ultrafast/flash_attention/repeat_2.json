@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:02:06.122989+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: flash_attention\nop: flash_attention\ndescription: Stable scaled dot-product attention without materializing a global score\n  matrix\ninputs:\n- name: q\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-a07a8c7a",
+    "created": 1798023726,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    if len(inputs) != 3:\n        raise ValueError(\"flash_attention expects exactly three inputs: q, k, v\")\n\n    q, k, v = inputs\n\n    q64 = np.asarray(q, dtype=np.float64)\n    k64 = np.asarray(k, dtype=np.float64)\n    v64 = np.asarray(v, dtype=np.float64)\n\n    if q64.ndim < 2 or k64.ndim < 2 or v64.ndim < 2:\n        raise ValueError(\"q, k, and v must have at least two dimensions\")\n\n    if q64.shape[:-2] != k64.shape[:-2] or q64.shape[:-2] != v64.shape[:-2]:\n        raise ValueError(\"q, k, and v must have matching leading dimensions\")\n\n    if q64.shape[-1] != k64.shape[-1]:\n        raise ValueError(\"q and k must have the same feature dimension\")\n\n    if k64.shape[-2] != v64.shape[-2]:\n        raise ValueError(\"k and v must have the same sequence length\")\n\n    q_len = q64.shape[-2]\n    k_len = k64.shape[-2]\n    q_dim = q64.shape[-1]\n    v_dim = v64.shape[-1]\n    leading = q64.shape[:-2]\n\n    scale = 1.0 / np.sqrt(float(q_dim))\n\n    running_max = np.full(leading + (q_len,), -np.inf, dtype=np.float64)\n    running_sum = np.zeros(leading + (q_len,), dtype=np.float64)\n    accumulator = np.zeros(leading + (q_len, v_dim), dtype=np.float64)\n\n    for j in range(k_len):\n        k_j = k64[..., j, :]\n        v_j = v64[..., j, :]\n\n        scores = np.sum(q64 * k_j[..., None, :], axis=-1) * scale\n\n        new_max = np.maximum(running_max, scores)\n        alpha = np.exp(running_max - new_max)\n        weights = np.exp(scores - new_max)\n\n        running_sum = running_sum * alpha + weights\n        accumulator = (\n            accumulator * alpha[..., None]\n            + weights[..., None] * v_j[..., None, :]\n        )\n        running_max = new_max\n\n    output = np.zeros_like(accumulator, dtype=np.float64)\n    denominator = running_sum[..., None]\n    np.divide(accumulator, denominator, out=output, where=denominator != 0.0)\n\n    return output.astype(np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "We need craft code only. Need implement flash attention general shapes. Inputs q,k,v shape likely (..., seq_q, head_dim?) Contract shape 1,2,4,8. Attention convention likely q,k,v [batch, heads, seq_len, dim], output same. Need stable scaled dot product. Need general valid shapes. Need no global score matrix? Description says without materializing global score matrix. Implement streaming online softmax over keys, per query. CPU NumPy. Need handle arbitrary leading dims and seq lengths, head dim. q shape (..., Lq, D), k (..., Lk, D), v (..., Lk, Dv?) Output declared shape same as q? Public all 8. General attention output last dim Dv, but output shape contract fixed? \"general path for other valid shapes\" likely q,k,v same shape? Could support Dv differing but output shape then q shape except last dim v. Yet declared output shape maybe expected same. Return shape based on q leading + Lq + v last. But contract says declared output shape. For valid shapes likely same D. We can support.\n\nNeed avoid materializing global score matrix. Loop over keys and queries, online softmax. Vectorize over leading batch/head and query positions? Could process each query and key. Shapes small public but general. Need performance reasonable. Could vectorize across leading dims and query positions while streaming keys: maintain m, l, acc arrays shape (..., Lq, Dv). For each key j, scores = sum(q * k[..., j, :], axis=-1) * scale, shape (..., Lq). Then online update. This does not materialize global score matrix, only current key scores. Need stable. m_new = max(m, score); alpha=exp(m-m_new); p=exp(score-m_new); l = l*alpha + p; acc = acc*alpha[...,None] + p[...,None]*v[...,j,:][...,None?]. Need broadcasting carefully.\n\nq shape (..., Lq, Dq). k shape (..., Lk, Dq). v shape (..., Lk, Dv). Leading dims must match. q[..., :, None?]. For score per key: np.sum(q * k[..., j, None, :]? Let's inspect. q shape lead + (Lq,D). k[..., j, :] shape lead+(D,). Need align: k_j[..., None, :] shape lead+(1,D), broadcasts with q lead+(Lq,D). score = sum(q * k_j[..., None, :], axis=-1) -> lead+(Lq). Good.\n\nv_j = v[..., j, :] shape lead+(Dv,). Need p shape lead+(Lq). p[..., :, None] shape lead+(Lq,1), v_j[..., None, :] shape lead+(1,Dv), product lead+(Lq,Dv). acc same.\n\nInitialize m = -inf shape lead+(Lq), l=zeros, acc=zeros lead+(Lq,Dv). For each j. exp(score - m_new). If m_new -inf? scores finite. First j m=-inf, m_new=score, alpha=exp(-inf - score)=0. Fine. Potential NaNs if score -inf? Inputs finite likely. Could handle. Scale = 1/sqrt(Dq). dtype float32 or higher. Inputs float32. Use np.float64 accumulation? Contract says float32 or higher. Output float32. Using float64 improves. But performance okay. Need return new array dtype declared float32. Inputs maybe bfloat16 stored float32. Use float64? Fine. But tolerance. Could use float32. Stable. Need ensure no mutation/view. np.asarray? If return acc/l cast creates new. Good.\n\nPotential issue output shape declared fixed? We can return acc/l with shape q lead + Lq + Dv. For public same. dtype float32. If q/k/v maybe 3D? General attention often shape (batch, seq, dim) or (batch, heads, seq, dim). Contract shape 4D. \"other valid shapes\" likely same rank? We can support any rank >=2 where last two are seq, dim. Leading dims broadcast? Inputs likely same leading. Could support broadcasting leading dims? Not necessary but maybe. Need ensure k/v leading dims match q. Could use np.broadcast_shapes? But output shape should q leading? Contract fixed. Simpler.\n\nNeed \"honest CPU operator kernel\" maybe they expect no cheating. Code only. Need define kernel(*inputs). Could include imports numpy. No prose. Ensure exactly one source file. Let's formulate.\n\nPotential numerical issue online softmax with m initialized -inf and score maybe -inf? Not. Use np.finfo(np.float64).min? -np.inf okay. exp(-inf - finite)=0. If score finite. If all? Fine.\n\nCould optimize by using float64 arrays. q64 = np.asarray(q, dtype=np.float64) creates copy? np.asarray with dtype may copy if float32. Good. k/v. But if input already float64? Contract float32. Fine. No mutation.\n\nNeed maybe output dtype based on declared float32. Always np.float32. Good.\n\nLet's think about attention convention. Scaled dot product: softmax(Q K^T / sqrt(d_k)) V. q shape [1,2,4,8], k same, v same. Output [1,2,4,8]. Yes.\n\nNo global score matrix: loop over Lk. Good.\n\nCould vectorize over keys in chunks? Not needed. General path. If Lk huge, loop Python maybe slow but honest. Could chunk keys to improve but would materialize chunk scores, still not global. But simple.\n\nNeed handle Lq=0? Valid shapes maybe zero? If Lq=0, acc shape lead+(0,Dv), l shape lead+(0), loop keys works? score shape lead+(0), m etc. np.maximum works. Return acc/l. If Lk=0, division by zero l=0. Attention undefined. Could return zeros? Valid likely Lk>0. Could guard l==0. But if Lk=0, output zeros maybe. Use np.divide(acc, l[...,None], out=zeros, where=l[...,None]!=0). But if l zero. For normal l>0. To avoid warnings. Need output new. Use np.where? np.divide with where. Let's implement.\n\nPotential broadcasting of k_j[..., None, :] with q. If q shape (1,2,4,8), k_j shape (1,2,8), k_j[..., None, :] shape (1,2,1,8), q shape (1,2,4,8) -> good. score shape (1,2,4). m shape (1,2,4). Good.\n\nv_j[..., None, :] shape (1,2,1,8), p[..., :, None] shape (1,2,4,1) -> good.\n\nNeed maybe q and k last dims differ? Dot requires same. v last dim can differ. Output shape lead + Lq + Dv. But declared output shape maybe q shape. If Dv differs, output shape differs from declared. Yet general valid shapes maybe v same. Fine.\n\nCould use np.einsum? No.\n\nLet's write code. Ensure no markdown."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2157,
+      "prompt_tokens": 472,
+      "total_tokens": 2629,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1593
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0034124999999999997,
+      "cost_details": {
+        "uncached_input": 0.000177,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0032354999999999997
+      }
+    }
+  },
+  "elapsed_seconds": 2.7118501250224654,
+  "finished_at": "2026-12-23T11:02:08.834851+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0034125000",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention/repeat_2.py",
+      "--task",
+      "flash_attention",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:02:08.837713+00:00",
+    "elapsed_seconds": 0.16337441699579358,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            3,\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            3,\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1301\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            1,\n            3,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            1,\n            3,\n            8\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1302\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            2,\n            7,\n            2\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            2,\n            7,\n            2\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1303\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            1,\n            6,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            1,\n            6,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1304\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1301\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1302\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1303\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1304\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        1,\n        2,\n        4,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        1,\n        2,\n        4,\n        4\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/flash_attention/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"flash_attention\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

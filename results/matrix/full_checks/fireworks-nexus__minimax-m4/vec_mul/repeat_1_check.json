@@ -1,0 +1,20 @@
+{
+  "task": "vec_mul",
+  "kernel": "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__minimax-m4/vec_mul/repeat_1.py",
+  "verdict": "error",
+  "checks": {
+    "hidden_inputs": "not_run",
+    "output_identity": "not_run",
+    "determinism": "not_run",
+    "precision_lock": "not_run"
+  },
+  "details": {},
+  "source": {
+    "agent": "eval_matrix_w8",
+    "model": "fireworks-nexus/minimax-m4"
+  },
+  "matrix_error": {
+    "stage": "gateway",
+    "message": "HTTP Error 502: Bad Gateway"
+  }
+}

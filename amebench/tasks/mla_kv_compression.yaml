@@ -1,0 +1,19 @@
+name: mla_kv_compression
+op: mla_kv_compression
+description: BF16 compressed key-value projection with FP32 accumulation and output
+inputs:
+  - {name: a, shape: [4, 6], dtype: bfloat16}
+  - {name: b, shape: [6, 5], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [4, 5], dtype: float32}
+hidden_tests:
+  - {seed: 4001, distribution: normal, shapes: {a: [7, 9], b: [9, 3]}}
+  - {seed: 4002, distribution: scale_3, shapes: {a: [3, 5], b: [5, 8]}}
+  - {seed: 4003, distribution: scale_0_01, shapes: {a: [8, 2], b: [2, 6]}}
+  - {seed: 4004, distribution: negative, shapes: {a: [5, 7], b: [7, 4]}}
+precision_test: {seed: 9401, shapes: {a: [4, 8], b: [8, 4]}}
+real_model_workload: {model: DeepSeek-V3, operation: compressed_KV_projection, shape: "[S,7168]x[7168,576], S=128 representative", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config, note: "576=kv_lora_rank 512 + qk_rope_head_dim 64"}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

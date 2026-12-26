@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": 0,
+  "cycles": 62657,
+  "instret": 67450,
+  "iterations": 1,
+  "kernel": "/work/examples/riscv/fused_swiglu_mlp_scalar.c",
+  "max_abs_error": 3.814697265625e-06,
+  "notes": "Output matched the CPU oracle on hidden case 0 (max_abs_error=3.8147e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[2, 9]",
+  "repeats": 1,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "fused_swiglu_mlp",
+  "validated": true,
+  "workload": "hidden"
+}

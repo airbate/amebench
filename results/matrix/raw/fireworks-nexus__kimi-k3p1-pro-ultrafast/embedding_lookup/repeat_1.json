@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T11:00:51.372931+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: embedding_lookup\nop: embedding_lookup\ndescription: Gather BF16 embedding rows using in-bounds Int32 token indices\ninputs:\n- name: table\n  shape:\n  - 11\n  - 8\n  dtype: bfloat16\n- name: indices\n  shape:\n  - 4\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\ntolerances:\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-e7f2ae7b",
+    "created": 1798023651,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    table, indices = inputs\n    table = np.asarray(table)\n    indices = np.asarray(indices)\n    gathered = np.take(table, indices.astype(np.intp, copy=False), axis=0)\n    return np.array(gathered, dtype=table.dtype, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete Python source file no prose markdown. Should implement embedding_lookup general shapes BF16 stored float32 containers? Should understand expected dtype output bfloat16 likely NumPy-compatible array declared dtype. NumPy no bfloat16 standard. Inputs table bfloat16 RNE-quantized values stored float32 containers. So table np float32 values quantized BF16. indices int32. Output should declared dtype bfloat16 but likely float32 container with BF16 quantized values. Should infer amebench tasks conventions. Should write kernel(*inputs): table, indices; gather rows. General path other valid shapes. Output shape indices.shape + table.shape[1:] likely embedding lookup. Public table (11,8), indices (4), out (4,8). Should not mutate or return view. Use np.asarray(table)[indices].copy perhaps output float32. BF16 values already quantized, gather exact. Return np.array(table[indices], dtype=table.dtype, copy=True). If table float32, output float32. User says return declared dtype, bfloat16 inputs stored float32 containers; use float32 or higher accumulation and return declared dtype. Likely output expected float32 container. Could quantize? Values already BF16 so no change. General indices perhaps multidimensional? Valid shapes likely indices arbitrary. Use np.take(table, indices, axis=0) returns new array? np.take generally new. Ensure no view. out = np.take(np.asarray(table), np.asarray(indices), axis=0); return np.array(out, dtype=np.float32?, copy=True). Should preserve dtype? Declared bfloat16 but container float32. If table dtype float32. Could use result.astype(np.float32, copy=False) but if input other valid shapes same dtype. Should have no hardcode. Simple.\n\nPotential concern indices in-bounds Int32, no need validation. Table could have shape (vocab, embedding dims...). General path. Output new numpy-compatible. Use import numpy as np. def kernel(table, indices): out = np.take(table, indices, axis=0); return np.array(out, dtype=np.float32, copy=True). If bfloat16 represented custom dtype? They explicitly stored float32 containers, so float32. Could avoid forcing dtype to support general? \"return declared dtype\" means output bfloat16 stored float32. np.array(..., dtype=table.dtype) best. If table input float32 returns float32. No accumulation needed. Quantization not needed. Could implement RNE quantization to be safe? Gathering BF16 values no arithmetic, output same. For general valid shapes, table always bfloat16 float32. np.take with indices array. Ensure output not view: np.take returns copy, then np.array copy. Fine.\n\nCould simply:\nimport numpy as np\n\ndef kernel(*inputs):\n    table, indices = inputs\n    table = np.asarray(table)\n    indices = np.asarray(indices)\n    out = np.take(table, indices.astype(np.intp, copy=False), axis=0)\n    return np.array(out, dtype=table.dtype, copy=True)\n\nIndices int32 valid, astype intp no issue. Do I need output BF16 quantization if table values float32? Already quantized. No.\n\nPerhaps test harness expects kernel(*inputs) and exact one file. This is enough. But \"honest CPU operator kernel\" perhaps avoid trivial? Gathering is trivial. Could use np.empty and loop to guarantee. np.take honest. Output shape general. If indices scalar, output table row shape, valid. If table has zero dims? embedding table at least 1D. Fine.\n\nShould I force float32 accumulation? Not relevant. Return np.asarray(out, dtype=np.float32) perhaps declared dtype. Use table.dtype to avoid float64 if weird. Since table float32. Good.\n\nNo comments needed. Respond code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 867,
+      "prompt_tokens": 445,
+      "total_tokens": 1312,
+      "completion_tokens_details": {
+        "reasoning_tokens": 787
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0239,
+      "cost_details": {
+        "uncached_input": 0.002225,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.021675
+      }
+    }
+  },
+  "elapsed_seconds": 2.8096004170074593,
+  "finished_at": "2026-12-23T11:00:54.182544+00:00",
+  "run_label": "full_repeat_1",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0239000",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/embedding_lookup/repeat_1.py",
+      "--task",
+      "embedding_lookup",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:00:54.184469+00:00",
+    "elapsed_seconds": 0.16378574998816475,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 0.02,\n          \"case\": 0,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4201\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 0.02,\n          \"case\": 1,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4202\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 0.02,\n          \"case\": 2,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4203\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 0.02,\n          \"case\": 3,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4204\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 4201\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 4202\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 4203\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 4204\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"<class 'numpy.float32'>\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/embedding_lookup/repeat_1.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"embedding_lookup\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

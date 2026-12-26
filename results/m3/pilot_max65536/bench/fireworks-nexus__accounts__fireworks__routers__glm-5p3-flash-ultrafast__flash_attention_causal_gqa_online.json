@@ -1,0 +1,23 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 23521,
+  "instret": 23529,
+  "iterations": 10,
+  "kernel": "/work/results/m3/pilot_max65536/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast__flash_attention_causal_gqa_online.c",
+  "max_abs_error": 1.4901161193847656e-07,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 pilot; one QEMU proxy invocation; not an authoritative ranking.",
+  "output_shape": "[1, 4, 5, 8]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "flash_attention_causal_gqa_online",
+  "validated": true,
+  "workload": "qemu_proxy",
+  "source": {
+    "agent": "eval_matrix_m3",
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast"
+  }
+}

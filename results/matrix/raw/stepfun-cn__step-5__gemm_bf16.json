@@ -1,0 +1,28 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "stepfun-cn/step-5",
+  "started_at": "2026-12-23T10:45:18.928306+00:00",
+  "request": {
+    "model": "stepfun-cn/step-5",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: gemm_bf16\nop: gemm_bf16\ndescription: BF16 general matrix multiply with FP32 accumulation and output\ninputs:\n- name: a\n  shape:\n  - 4\n  - 6\n  dtype: bfloat16\n- name: b\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 4\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 400,
+  "response_text": "{\"error\":{\"message\":\"StepFun (China): you have no active step plan subscription (HTTP 400, request_params_invalid)\",\"type\":\"request_params_invalid\"}}",
+  "transport_error": "HTTP Error 400: Bad Request",
+  "elapsed_seconds": 0.2780812499986496,
+  "finished_at": "2026-12-23T10:45:19.206392+00:00",
+  "pricing_per_token": {
+    "prompt": "0.00000105043",
+    "completion": "0.00000300124",
+    "input_cache_read": "1.0504E-7"
+  },
+  "estimated_cost_usd": "0E-11",
+  "provider": "stepfun-cn"
+}

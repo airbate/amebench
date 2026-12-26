@@ -1,0 +1,28 @@
+name: qk_rmsnorm_rope
+op: qk_rmsnorm_rope
+description: Independent per-head Q/K RMSNorm followed by position-indexed rotate-half RoPE
+track: general
+parameters: {eps: 1.0e-6, rotation: rotate_half, tie_policy: not_applicable}
+inputs:
+  - {name: q, shape: [2, 3, 4, 8], dtype: bfloat16}
+  - {name: k, shape: [2, 3, 2, 8], dtype: bfloat16}
+  - {name: q_weight, shape: [8], dtype: bfloat16}
+  - {name: k_weight, shape: [8], dtype: bfloat16}
+  - {name: cos, shape: [7, 4], dtype: float32}
+  - {name: sin, shape: [7, 4], dtype: float32}
+  - {name: positions, shape: [2, 3], dtype: int32}
+outputs:
+  - {name: q_out, shape: [2, 3, 4, 8], dtype: float32}
+  - {name: k_out, shape: [2, 3, 2, 8], dtype: float32}
+hidden_tests:
+  - {seed: 5201, distribution: normal, shapes: {q: [1, 4, 6, 4], k: [1, 4, 3, 4], q_weight: [4], k_weight: [4], cos: [6, 2], sin: [6, 2], positions: [1, 4]}}
+  - {seed: 5202, distribution: scale_3, shapes: {q: [2, 2, 4, 12], k: [2, 2, 2, 12], q_weight: [12], k_weight: [12], cos: [5, 6], sin: [5, 6], positions: [2, 2]}, pattern: position_offset}
+  - {seed: 5203, distribution: scale_0_01, shapes: {q: [1, 5, 2, 2], k: [1, 5, 1, 2], q_weight: [2], k_weight: [2], cos: [8, 1], sin: [8, 1], positions: [1, 5]}}
+  - {seed: 5204, distribution: negative, shapes: {q: [3, 2, 4, 6], k: [3, 2, 2, 6], q_weight: [6], k_weight: [6], cos: [4, 3], sin: [4, 3], positions: [3, 2]}}
+precision_test: {seed: 9521, shapes: {q: [2, 3, 4, 8], k: [2, 3, 2, 8], q_weight: [8], k_weight: [8], cos: [7, 4], sin: [7, 4], positions: [2, 3]}, pattern: position_offset}
+precision_lock: "Q/K and separate norm weights are BF16; each head reduces exactly head_dim in FP32 with eps=1e-6; RoPE uses FP32 cos/sin and rotate-half pairs (i,i+D/2), then emits FP32 Q and K. positions[b,s] indexes cos/sin and is not a physical cache address."
+real_model_workload: {model: Qwen3-8B, operation: QK_RMSNorm_then_RoPE, full_model_shape: "q[1,128,32,128], k[1,128,8,128], weights[128], cos/sin[position_rows,64]", qemu_proxy_shape: "q[1,4,4,8], k[1,4,2,8]", qemu_proxy_case: {seed: 15201, distribution: normal, shapes: {q: [1, 4, 4, 8], k: [1, 4, 2, 8], q_weight: [8], k_weight: [8], cos: [4, 4], sin: [4, 4], positions: [1, 4]}}, full_status: not_run_w10a, proxy_status: passed_w10b_qemu, source_refs: [qwen3_config, qwen3_modeling]}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Same reduction policy as rms_norm and rope; exact integer position mapping is checked separately by hidden offsets."

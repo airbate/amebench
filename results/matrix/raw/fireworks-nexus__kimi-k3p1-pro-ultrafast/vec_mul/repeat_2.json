@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:59:25.825634+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: vec_mul\nop: vec_mul\ndescription: Elementwise multiplication of two equal-shaped tensors\ninputs:\n- name: a\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\n- name: b\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\ntolerances:\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-fb6e17a5",
+    "created": 1798023566,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef _round_to_bfloat16(values):\n    values = np.asarray(values, dtype=np.float32)\n    bits = values.view(np.uint32)\n    lsb = (bits >> np.uint32(16)) & np.uint32(1)\n    rounded = bits + np.uint32(0x7FFF) + lsb\n    quantized = (rounded & np.uint32(0xFFFF0000)).view(np.float32)\n    return np.where(np.isfinite(values), quantized, values).astype(\n        np.float32, copy=False\n    )\n\n\ndef kernel(*inputs):\n    a, b = inputs\n    product = np.multiply(\n        np.asarray(a, dtype=np.float32),\n        np.asarray(b, dtype=np.float32),\n        dtype=np.float32,\n    )\n    return _round_to_bfloat16(product)",
+          "role": "assistant",
+          "reasoning_content": "I need respond exactly one complete Python source file no prose markdown. Should implement kernel(*inputs) numpy arrays bfloat16 stored float32 containers? Should understand task. Elementwise multiplication equal-shaped tensors, output declared dtype bfloat16. Inputs NumPy arrays likely float32 containers representing bf16 values, output expected? Should return NumPy-compatible array declared output shape and dtype. NumPy no bfloat16 standard. User says bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return declared dtype. Likely output float32 container with bf16 RNE quantized values. Should implement general path shapes. Could simply np.multiply(a,b,dtype=np.float32) then quantize to bf16 RNE in float32. Should decide whether output should be raw float32 product or bf16 quantized. Contract explicit return declared dtype, bfloat16 stored float32 containers likely must quantize. Should honest CPU kernel. Could use np.asarray inputs, multiply float32, then RNE quantize to bfloat16 by bit manipulation. Should handle shape general, dtype. Output new np array float32. Should avoid returning view input. Deterministic. Should deal NaN/inf? General valid shapes, values bf16. Multiplication float32. Quantization RNE. Standard algorithm:\n\nimport numpy as np\n\ndef _to_bfloat16(x):\n    x = np.asarray(x, dtype=np.float32)\n    bits = x.view(np.uint32)\n    rounded = bits + np.uint32(0x7FFF) + ((bits >> np.uint32(16)) & np.uint32(1))\n    out_bits = rounded & np.uint32(0xFFFF0000)\n    return out_bits.view(np.float32)\n\nBut NaN behavior: adding can turn NaN into inf? E.g NaN bits 0x7fc00000 + 0x7fff = 0x7fc07fff, mask remains NaN. Some NaN near? all exponent all ones mantissa nonzero, adding <=0x8000 could carry mantissa into exponent only if mantissa near max, e.g 0x7fffffff + 0x8000 = 0x80007fff -> negative zero? That is signaling NaN bit pattern unusual. Could preserve non-finite. Not necessary likely. Simpler. Multiplication float32 of bf16 values exact? Product of two bf16 (8-bit mantissas) yields up to 16 significand bits, fits fp32 24, exponent no issues except overflow. So product exact in fp32 except underflow maybe. Then quantize RNE. Output values bf16 in float32. Could just return (a*b).astype(np.float32) without quantization? Tolerance 0.02 relative and absolute, product unquantized differs tiny, passes. But declared dtype demands quantization. Better quantize.\n\nPotential issue output expected NumPy bfloat16? NumPy version might have np.bfloat16? Usually no. Statement specifically inputs stored float32 containers, so output same. Should have no hardcode. Validate two inputs? kernel(*inputs): a,b = inputs. Could use np.multiply(a,b,dtype=np.float32). If input arrays float32. General shapes equal. Return new contiguous? fine.\n\nRNE implementation careful uint32 operations under NumPy 2: bits + uint32 works wraps? yes. Right shift. Could do lsb = (bits >> 16) & 1; bits + 0x7fff + lsb. Output = (rounded & 0xffff0000).view(np.float32).copy? rounded new, out view of rounded, not input. Fine. Multiplication output new. If 0-size works.\n\nCould optimize no quantize? Should have \"honest CPU operator kernel\" likely simple. Include docstring? Allowed source only. Could define helper. Should avoid mutation. x.view uint32 is view of product, no issue. Return out bit view. Ensure output dtype float32. If product scalar? Inputs arrays, shapes maybe scalar valid? General shapes other valid shapes, could be 0d. np.multiply returns np.float32 scalar if 0d arrays? Actually np.multiply(np.array(1), np.array(2)) returns np.float32 scalar? I'll recall ufunc on 0d arrays returns scalar np.float32 maybe. np.asarray(product,dtype=np.float32) ensures ndarray 0d. view works. Output shape (). Fine.\n\nCould handle non-finite robustly. Standard quantization:\nbits = product.view(np.uint32)\nrounding_bias = np.uint32(0x7FFF) + ((bits >> 16) & 1)\nquantized_bits = (bits + rounding_bias) & 0xFFFF0000\nresult = quantized_bits.view(np.float32)\nPotential integer overflow warnings? uint32 wraps no warnings. NaN weird not relevant. Could preserve NaN/Inf by nonfinite mask and np.where? np.isfinite product. If nonfinite, return product unchanged. But product already float32 and bf16 output should inf/nan. Use finite = np.isfinite(product); quantized = ...; result = np.where(finite, quantized, product).astype(np.float32, copy=False). This creates new. But unnecessary complexity. Could include to be correct. For very large finite product near float max, adding rounding can overflow to inf, which is correct bf16 rounding if > max threshold. For NaN, preserving sensible.\n\nSubnormal underflow: product float32 may be smaller than bf16 min subnormal, quantize to zero. Bit algorithm works. Negative zero preserved? bits 0x80000000 + 0x7fff = 0x80007fff mask 0x80000000, yes.\n\nOverflow to infinity: max finite bf16 bits 0x7f7f0000? Actually max bf16 0x7f7f0000? Float32 max bf16 value bit 0x7f7f0000 = 3.3895e38. Values above midpoint round to inf. Algorithm good.\n\nOne nuance: product of float32 values exact but if a,b not bf16? Contract says they are. Fine.\n\nCould use np.asarray(a,dtype=np.float32), np.asarray(b,dtype=np.float32). If input dtype float32 no copy. np.multiply yields float32. If input other valid? bfloat16 only. Good.\n\nNo need shape checks. Return one new array. If nonfinite path np.where returns new. If finite all, still new. Output not input.\n\nShould I just respond code. Ensure no markdown."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1557,
+      "prompt_tokens": 446,
+      "total_tokens": 2003,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1369
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 445
+      },
+      "cost": 0.0391525,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.0002225,
+        "cache_write": 0.0,
+        "output": 0.038925
+      }
+    }
+  },
+  "elapsed_seconds": 4.121038792014588,
+  "finished_at": "2026-12-23T10:59:29.946695+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0391525",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/vec_mul/repeat_2.py",
+      "--task",
+      "vec_mul",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:59:29.949353+00:00",
+    "elapsed_seconds": 0.1637652499775868,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 0.02,\n          \"case\": 0,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 3101\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 0.02,\n          \"case\": 1,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 3102\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 0.02,\n          \"case\": 2,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 3103\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 0.02,\n          \"case\": 3,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 3104\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 3101\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 3102\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 3103\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 3104\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"<class 'numpy.float32'>\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/vec_mul/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"vec_mul\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

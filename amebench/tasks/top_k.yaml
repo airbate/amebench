@@ -1,0 +1,17 @@
+name: top_k
+op: top_k
+description: Largest k values in descending order over the last dimension
+parameters: {k: 3}
+inputs:
+  - {name: x, shape: [4, 8], dtype: float32}
+outputs:
+  - {name: values, shape: [4, 3], dtype: float32}
+hidden_tests:
+  - {seed: 2001, distribution: normal, shapes: {x: [3, 12]}}
+  - {seed: 2002, distribution: scale_3, shapes: {x: [5, 4]}}
+  - {seed: 2003, distribution: scale_0_01, shapes: {x: [2, 16]}}
+  - {seed: 2004, distribution: negative, shapes: {x: [6, 6]}}
+precision_test: {seed: 9102, shapes: {x: [3, 8]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

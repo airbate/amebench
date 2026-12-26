@@ -1,0 +1,18 @@
+name: vec_mul
+op: vec_mul
+description: Elementwise multiplication of two equal-shaped tensors
+inputs:
+  - {name: a, shape: [4, 8], dtype: bfloat16}
+  - {name: b, shape: [4, 8], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [4, 8], dtype: bfloat16}
+hidden_tests:
+  - {seed: 3101, distribution: normal, shapes: {a: [3, 12], b: [3, 12]}}
+  - {seed: 3102, distribution: scale_3, shapes: {a: [5, 4], b: [5, 4]}}
+  - {seed: 3103, distribution: scale_0_01, shapes: {a: [2, 16], b: [2, 16]}}
+  - {seed: 3104, distribution: negative, shapes: {a: [6, 6], b: [6, 6]}}
+precision_test: {seed: 9311, shapes: {a: [3, 8], b: [3, 8]}}
+real_model_workload: {model: Qwen3-8B, operation: SwiGLU_gate_multiply, shape: "[S,12288]*[S,12288], S=128 representative", dtype: bfloat16, source_ref: qwen3_config}
+tolerances:
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

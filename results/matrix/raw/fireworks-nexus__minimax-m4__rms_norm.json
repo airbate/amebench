@@ -1,0 +1,76 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/minimax-m4",
+  "started_at": "2026-12-23T10:42:23.836498+00:00",
+  "request": {
+    "model": "fireworks-nexus/minimax-m4",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: rms_norm\nop: rms_norm\ndescription: Root-mean-square normalization over the last dimension\nparameters:\n  eps: 1.0e-06\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\n- name: weight\n  shape:\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-30e3fd59",
+    "created": 1798022544,
+    "model": "fireworks-nexus/minimax-m4",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n_EPS = 1.0e-6\n\n\ndef kernel(*inputs):\n    if len(inputs) != 2:\n        raise ValueError(\"rms_norm expects exactly two inputs: x and weight\")\n\n    x, weight = inputs\n    x64 = np.asarray(x, dtype=np.float64)\n    weight64 = np.asarray(weight, dtype=np.float64)\n\n    if x64.ndim < 1:\n        raise ValueError(\"x must have at least one dimension\")\n    if weight64.ndim != 1:\n        raise ValueError(\"weight must be one-dimensional\")\n    if x64.shape[-1] == 0:\n        raise ValueError(\"the normalized dimension must be non-empty\")\n    if weight64.shape[0] != x64.shape[-1]:\n        raise ValueError(\"weight length must match the last dimension of x\")\n\n    mean_square = np.mean(np.square(x64), axis=-1, keepdims=True)\n    inv_rms = 1.0 / np.sqrt(mean_square + _EPS)\n    out = (x64 * inv_rms) * weight64\n    return np.asarray(out, dtype=np.float32)",
+          "role": "assistant",
+          "reasoning_content": "We need produce exactly one complete Python source file, no prose/fence. Need implement honest CPU operator kernel rms_norm. Need infer semantics likely out = x / sqrt(mean(x^2, last dim)+eps) * weight. Need general path. Inputs NumPy arrays YAML order x, weight. eps fixed parameter 1e-6. kernel(*inputs). Need perhaps validate. Return float32. Need account bfloat16 inputs stored float32 containers; use float32 or higher accumulation. NumPy. Need no mutation. General shapes. Need likely support arbitrary leading dims and last dimension matching weight. Could use np.asarray, promote to float64? \"use float32 or higher-precision accumulation\". For float32, float64 accumulation gives accurate. Return declared dtype float32. Is output expected standard float32 computation perhaps tolerance broad. Use float64 likely okay. But performance? Tiny public, general. \"honest CPU operator kernel\" perhaps benchmark expects implementation. Could implement vectorized NumPy. Need exactly source. Potential issue dtype: declared float32. Inputs float32. Return np.float32. Formula. Need ensure eps. Could use np.mean(np.square(x64), axis=-1, keepdims=True), np.sqrt, multiply weight. This is straightforward. But perhaps RMS norm semantics in some frameworks: x * rsqrt(mean(x^2) + eps) * weight. Yes.\n\nCould optimize float32 accumulation? float64. Need avoid overflow? x float32 can have huge values, squaring float64 safe for float32 max (~1e38 squared 1e76 under float64), okay. If inputs could float64 general? Contract says float32, but general valid shapes likely dtype float32. We can cast to float64. If float16 etc. Fine. Weight broadcast. Need output new array. np.asarray doesn't mutate. np.multiply creates. Ensure no input view. Return astype float32 copy? Calculation creates float64 then astype. Fine.\n\nCould perhaps use np.einsum? mean. Need handle x shape maybe 1D? Last dimension. Weight shape (D,), perhaps weight could have shape? Contract says 1D. General path. Validate x.ndim >=1, weight shape equals x.shape[-1], maybe allow weight broadcast? Better strict. No need errors perhaps.\n\n\"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return declared dtype.\" float64 does.\n\nPotential concern NumPy mean float64 and output. eps Python float. Formula. Return np.empty? No.\n\nCould include docstring. Exactly one source file. No imports forbidden. import numpy as np. No os. Fine.\n\nMaybe benchmark's oracle computes in float32 and tolerance. float64 result rounded is usually more accurate. Fine.\n\nNeed consider zero-size last dim invalid RMS. Valid shapes likely D > 0. If D=0, mean NaN; no meaningful. Could raise. Leading dimensions zero? output empty; mean over D works. If x shape (0,8), mean gives empty fine. If D=0, raise ValueError. Weight maybe float32. Need not overdo.\n\nCould use np.square(x, dtype=np.float64) but np.square's dtype argument supported? ufunc yes. np.asarray(x, dtype=np.float64). This may copy. Weight as float64. mean. out64 = x64 * (weight64 / np.sqrt(...)) maybe order. Standard likely `(x / sqrt(...)) * weight`. Multiplication order can affect tiny rounding but tolerance. To mimic, x64 / rms then * weight. Return float32. If weight has shape D. Good.\n\nCould use `np.divide(x64, rms, out=...)`; no need.\n\nNeed exactly source no markdown. Let's formulate:\n\nimport numpy as np\n\n_EPS = 1.0e-6\n\ndef kernel(*inputs):\n    if len(inputs) != 2: raise...\n    x, weight = inputs\n    x64 = np.asarray(x, dtype=np.float64)\n    w64 = np.asarray(weight, dtype=np.float64)\n    if x64.ndim < 1...\n    if w64.ndim !=1 or w64.shape[0] != x64.shape[-1]...\n    if x64.shape[-1] ==0...\n    mean_sq = np.mean(np.square(x64), axis=-1, keepdims=True)\n    inv_rms = 1.0 / np.sqrt(mean_sq + _EPS)\n    out = (x64 * inv_rms) * w64\n    return np.asarray(out, dtype=np.float32)\n\nDoes `np.asarray(out, dtype=np.float32)` return new? out is new float64, conversion creates new. If somehow out already float32 no, x64 ensures. Good. If x is object? no.\n\nCould use `np.multiply` and ensure output. Fine.\n\n\"Return one new NumPy-compatible array with declared output shape and dtype.\" np.ndarray. Good.\n\nPotential issue if x has shape (..., D), weight maybe shape (D,), yes. If x is e.g. list? Inputs arrays. Fine.\n\n\"general track: implement a general path for other valid shapes; do not hard-code public shapes\" yes.\n\nCould there be expected support weight shape maybe same as last dim only. yes.\n\nNo prose."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1345,
+      "prompt_tokens": 518,
+      "total_tokens": 1863,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1100
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 128
+      }
+    }
+  },
+  "elapsed_seconds": 9.875304582994431,
+  "finished_at": "2026-12-23T10:42:33.711909+00:00",
+  "pricing_per_token": {
+    "prompt": "8E-7",
+    "completion": "0.0000031",
+    "input_cache_read": "5E-8"
+  },
+  "estimated_cost_usd": "0.00448790",
+  "actual_model": "fireworks-nexus/minimax-m4",
+  "provider": "fireworks-nexus",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__minimax-m4__rms_norm.py",
+      "--task",
+      "rms_norm",
+      "--agent",
+      "eval_matrix",
+      "--model",
+      "fireworks-nexus/minimax-m4",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:42:33.713585+00:00",
+    "elapsed_seconds": 0.22043433302314952,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1501\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1502\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1503\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1504\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1501\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1502\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1503\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1504\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__minimax-m4__rms_norm.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix\",\n    \"model\": \"fireworks-nexus/minimax-m4\"\n  },\n  \"task\": \"rms_norm\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": 1,
+  "cycles": 34142,
+  "instret": 38811,
+  "iterations": 1,
+  "kernel": "/work/examples/riscv/rmsnorm_quantize_int8_scalar.c",
+  "max_abs_error": 4.76837158203125e-07,
+  "notes": "Output matched the CPU oracle on hidden case 1 (max_abs_error=4.76837e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[5, 4], [5, 4], [5]",
+  "repeats": 1,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "rmsnorm_quantize_int8",
+  "validated": true,
+  "workload": "hidden"
+}

@@ -1,0 +1,289 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "case": 0,
+          "outputs": [
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                1,
+                4,
+                6,
+                4
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                1,
+                4,
+                6,
+                4
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "q_out",
+              "rtol": 1e-05
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                1,
+                4,
+                3,
+                4
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                1,
+                4,
+                3,
+                4
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "k_out",
+              "rtol": 1e-05
+            }
+          ],
+          "passed": true,
+          "seed": 5201
+        },
+        {
+          "case": 1,
+          "outputs": [
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                2,
+                2,
+                4,
+                12
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                2,
+                2,
+                4,
+                12
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "q_out",
+              "rtol": 1e-05
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                2,
+                2,
+                2,
+                12
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                2,
+                2,
+                2,
+                12
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "k_out",
+              "rtol": 1e-05
+            }
+          ],
+          "passed": true,
+          "seed": 5202
+        },
+        {
+          "case": 2,
+          "outputs": [
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                1,
+                5,
+                2,
+                2
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                1,
+                5,
+                2,
+                2
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "q_out",
+              "rtol": 1e-05
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                1,
+                5,
+                1,
+                2
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                1,
+                5,
+                1,
+                2
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "k_out",
+              "rtol": 1e-05
+            }
+          ],
+          "passed": true,
+          "seed": 5203
+        },
+        {
+          "case": 3,
+          "outputs": [
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                3,
+                2,
+                4,
+                6
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                3,
+                2,
+                4,
+                6
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "q_out",
+              "rtol": 1e-05
+            },
+            {
+              "actual_dtype": "float32",
+              "actual_shape": [
+                3,
+                2,
+                2,
+                6
+              ],
+              "atol": 1e-06,
+              "expected_dtype": "float32",
+              "expected_shape": [
+                3,
+                2,
+                2,
+                6
+              ],
+              "max_abs_error": 0.0,
+              "nonfinite_elements": 0,
+              "output": "k_out",
+              "rtol": 1e-05
+            }
+          ],
+          "passed": true,
+          "seed": 5204
+        }
+      ],
+      "message": "4 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 4 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 5201
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 5202
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 5203
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 5204
+        }
+      ]
+    },
+    "precision_lock": {
+      "message": "precision-sensitive input matched",
+      "outputs": [
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            3,
+            4,
+            8
+          ],
+          "atol": 1e-07,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            2,
+            3,
+            4,
+            8
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "q_out",
+          "rtol": 1e-06
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            3,
+            2,
+            8
+          ],
+          "atol": 1e-07,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            2,
+            3,
+            2,
+            8
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "k_out",
+          "rtol": 1e-06
+        }
+      ]
+    }
+  },
+  "kernel": "examples/qk_rmsnorm_rope.py",
+  "task": "qk_rmsnorm_rope",
+  "verdict": "pass"
+}

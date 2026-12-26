@@ -1,0 +1,164 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            1,
+            6,
+            1,
+            4
+          ],
+          "atol": 1e-06,
+          "case": 0,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            1,
+            6,
+            1,
+            4
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5801
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            4,
+            1,
+            8
+          ],
+          "atol": 1e-06,
+          "case": 1,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            2,
+            4,
+            1,
+            8
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5802
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            3,
+            8,
+            1,
+            2
+          ],
+          "atol": 1e-06,
+          "case": 2,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            3,
+            8,
+            1,
+            2
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5803
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            2,
+            1,
+            4
+          ],
+          "atol": 1e-06,
+          "case": 3,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            2,
+            2,
+            1,
+            4
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "output": "out",
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 5804
+        }
+      ],
+      "message": "4 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 4 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 5801
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 5802
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 5803
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 5804
+        }
+      ]
+    },
+    "precision_lock": {
+      "actual_dtype": "float32",
+      "actual_shape": [
+        2,
+        4,
+        1,
+        4
+      ],
+      "atol": 1e-07,
+      "expected_dtype": "float32",
+      "expected_shape": [
+        2,
+        4,
+        1,
+        4
+      ],
+      "max_abs_error": 0.0,
+      "message": "precision-sensitive input matched",
+      "nonfinite_elements": 0,
+      "output": "out",
+      "rtol": 1e-06
+    }
+  },
+  "kernel": "examples/paged_gqa_decode.py",
+  "task": "paged_gqa_decode",
+  "verdict": "pass"
+}

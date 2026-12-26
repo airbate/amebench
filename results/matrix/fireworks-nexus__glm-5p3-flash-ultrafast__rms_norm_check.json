@@ -1,0 +1,20 @@
+{
+  "task": "rms_norm",
+  "kernel": "/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__glm-5p3-flash-ultrafast__rms_norm.py",
+  "verdict": "error",
+  "checks": {
+    "hidden_inputs": "not_run",
+    "output_identity": "not_run",
+    "determinism": "not_run",
+    "precision_lock": "not_run"
+  },
+  "details": {},
+  "source": {
+    "agent": "eval_matrix",
+    "model": "fireworks-nexus/glm-5p3-flash-ultrafast"
+  },
+  "matrix_error": {
+    "stage": "gateway",
+    "message": "HTTP Error 404: Not Found"
+  }
+}

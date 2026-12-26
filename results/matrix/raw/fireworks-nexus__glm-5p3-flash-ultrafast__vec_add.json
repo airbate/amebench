@@ -1,0 +1,28 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/glm-5p3-flash-ultrafast",
+  "started_at": "2026-12-23T10:41:25.993003+00:00",
+  "request": {
+    "model": "fireworks-nexus/glm-5p3-flash-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: vec_add\nop: vec_add\ndescription: Elementwise addition of two equal-shaped vectors\ninputs:\n- name: a\n  shape:\n  - 16\n  dtype: float32\n- name: b\n  shape:\n  - 16\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 16\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 404,
+  "response_text": "{\"error\":{\"type\":\"not_found_error\",\"code\":\"model_not_found\",\"message\":\"Fireworks Nexus: Model not found. (HTTP 404, model_not_found, request id chatcmpl-0bc8da092f1b48109e71cfdacd66a84f)\"}}",
+  "transport_error": "HTTP Error 404: Not Found",
+  "elapsed_seconds": 0.6466791669954546,
+  "finished_at": "2026-12-23T10:41:26.639693+00:00",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.00000125",
+    "input_cache_read": "7.5E-8"
+  },
+  "estimated_cost_usd": "0E-9",
+  "provider": "fireworks-nexus"
+}

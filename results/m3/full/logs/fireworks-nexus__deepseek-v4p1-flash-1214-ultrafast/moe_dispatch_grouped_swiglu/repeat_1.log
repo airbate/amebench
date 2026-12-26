@@ -1,0 +1,5 @@
+COMMAND: ["docker", "run", "--rm", "-v", "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work", "-w", "/work", "amebench-riscv:latest", "bench", "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/moe_dispatch_grouped_swiglu/repeat_1.c", "--task", "moe_dispatch_grouped_swiglu", "--proxy", "--json"]
+STDOUT:
+
+STDERR:
+error: RISC-V output out differs from the CPU oracle (max_abs_error=2.01562)

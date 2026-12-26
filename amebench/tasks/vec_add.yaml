@@ -1,0 +1,17 @@
+name: vec_add
+op: vec_add
+description: Elementwise addition of two equal-shaped vectors
+inputs:
+  - {name: a, shape: [16], dtype: float32}
+  - {name: b, shape: [16], dtype: float32}
+outputs:
+  - {name: out, shape: [16], dtype: float32}
+hidden_tests:
+  - {seed: 2101, distribution: normal, shapes: {a: [31], b: [31]}}
+  - {seed: 2102, distribution: scale_3, shapes: {a: [7], b: [7]}}
+  - {seed: 2103, distribution: scale_0_01, shapes: {a: [64], b: [64]}}
+  - {seed: 2104, distribution: negative, shapes: {a: [12], b: [12]}}
+precision_test: {seed: 9202, shapes: {a: [16], b: [16]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

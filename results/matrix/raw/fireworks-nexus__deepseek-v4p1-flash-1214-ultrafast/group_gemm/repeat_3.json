@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:01:44.345971+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: group_gemm\nop: group_gemm\ndescription: Batched grouped matrix multiplication\ninputs:\n- name: a\n  shape:\n  - 2\n  - 3\n  - 4\n  dtype: float32\n- name: b\n  shape:\n  - 2\n  - 4\n  - 5\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 2\n  - 3\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-97317f9c",
+    "created": 1798023705,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    a, b = inputs\n    groups = a.shape[0]\n    m = a.shape[1]\n    n = b.shape[2]\n    out = np.empty((groups, m, n), dtype=np.float32)\n    for g in range(groups):\n        np.matmul(a[g], b[g], out=out[g])\n    return out",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly code. Need implement group_gemm general. Inputs a shape (G,M,K), b (G,K,N), output (G,M,N). NumPy matmul. Need honest CPU kernel. Constraints no mutate/view input. Return new array dtype float32. General valid shapes likely 3D. Could use np.matmul(a,b) returns new. But maybe ensure dtype float32 and contiguous? Inputs float32. bfloat note irrelevant. Need perhaps handle empty dims? np.matmul works. \"honest CPU operator kernel\" maybe avoid just np.matmul? It's allowed NumPy. Need define kernel(*inputs). Return exactly source. Could implement loop with einsum? np.matmul is fine. But maybe \"honest\" means no cheating. Need ensure output not view. np.matmul returns new. Could cast? If inputs maybe float32. Declared dtype float32. Use np.asarray? That could view but only reading. Output np.empty then loop np.matmul? np.matmul(a,b) returns new. If a/b weird? Inputs NumPy arrays. Return np.asarray(result, dtype=np.float32) could return same if already float32, but result new. Fine. To be robust and avoid any view, allocate out and fill. General path. Use np.matmul(a, b, out=out)? np.matmul supports out. Allocate np.empty((G,M,N), dtype=np.float32). np.matmul(a,b,out=out). This is deterministic. But if G=0? np.matmul with out shape works? likely. Could loop groups to avoid issues and ensure general. For g in range(a.shape[0]): np.matmul(a[g], b[g], out=out[g]). This handles. Need maybe validate? Not necessary. If M/K/N zero, matmul works. If G zero, loop none. Output shape from a.shape[0], a.shape[1], b.shape[2]. Could use np.empty. Return out. No mutation. Good.\n\nNeed only code no fence."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 521,
+      "prompt_tokens": 414,
+      "total_tokens": 935,
+      "completion_tokens_details": {
+        "reasoning_tokens": 432
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.00093675,
+      "cost_details": {
+        "uncached_input": 0.00015525,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0007815
+      }
+    }
+  },
+  "elapsed_seconds": 1.6994948330102488,
+  "finished_at": "2026-12-23T11:01:46.045476+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0009367500",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/group_gemm/repeat_3.py",
+      "--task",
+      "group_gemm",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:01:46.047130+00:00",
+    "elapsed_seconds": 0.14899550002883188,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            2,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            2,\n            4\n          ],\n          \"max_abs_error\": 4.76837158203125e-07,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1201\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            5,\n            7\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            5,\n            7\n          ],\n          \"max_abs_error\": 1.9073486328125e-06,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1202\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            4,\n            2,\n            2\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            4,\n            2,\n            2\n          ],\n          \"max_abs_error\": 5.820766091346741e-11,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1203\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            7,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            7,\n            6\n          ],\n          \"max_abs_error\": 4.76837158203125e-07,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1204\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1201\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1202\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1203\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1204\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        2,\n        3,\n        3\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        2,\n        3,\n        3\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/group_gemm/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"group_gemm\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

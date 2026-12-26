@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:58:48.190076+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: flash_attention_causal_gqa_online\nop: flash_attention_causal_gqa_online\ndescription: Causal grouped-query attention with stable online-softmax semantics and\n  FP32 accumulation\ntrack: general\nparameters:\n  causal: true\n  scale: inverse_sqrt_head_dim\n  all_masked_rows: forbidden\n  algorithm: online_softmax\ninputs:\n- name: q\n  shape:\n  - 1\n  - 4\n  - 5\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 4\n  - 5\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q/K/V are FP32; dot products, running max/sum, rescaling, and V accumulation\n  are FP32; output FP32. Query row i attends only to 0..i, scale=1/sqrt(head_dim),\n  KV head=head//(H/Hkv). Every row has at least its diagonal token, so all-masked\n  rows are illegal rather than silently converted from NaN.\ntolerance_basis: Matches existing stable-attention tasks; large-magnitude precision\n  inputs expose missing running rescale and overflow.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-7ea3bb09",
+    "created": 1798167528,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\n#include <math.h>\n#include <stddef.h>\n#include <stdint.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *q = (const float *)inputs[0].data;\n    const float *k = (const float *)inputs[1].data;\n    const float *v = (const float *)inputs[2].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t B = inputs[0].shape[0];\n    const uint64_t H = inputs[0].shape[1];\n    const uint64_t Tq = inputs[0].shape[2];\n    const uint64_t D = inputs[0].shape[3];\n    const uint64_t Hkv = inputs[1].shape[1];\n    const uint64_t Tk = inputs[1].shape[2];\n    const uint64_t group_size = H / Hkv;\n    const float scale = 1.0f / sqrtf((float)D);\n\n    for (uint64_t b = 0; b < B; ++b) {\n        for (uint64_t h = 0; h < H; ++h) {\n            const uint64_t hkv = h / group_size;\n\n            for (uint64_t i = 0; i < Tq; ++i) {\n                const size_t q_row =\n                    (size_t)(((b * H + h) * Tq + i) * D);\n                float *out_row = out + q_row;\n                uint64_t context = i + 1;\n                if (context > Tk) {\n                    context = Tk;\n                }\n\n                for (uint64_t d = 0; d < D; ++d) {\n                    out_row[d] = 0.0f;\n                }\n\n                if (context == 0) {\n                    continue;\n                }\n\n                float running_max = 0.0f;\n                float running_sum = 0.0f;\n\n                for (uint64_t j = 0; j < context; ++j) {\n                    const size_t kv_row =\n                        (size_t)(((b * Hkv + hkv) * Tk + j) * D);\n                    const float *k_row = k + kv_row;\n                    const float *v_row = v + kv_row;\n\n                    float dot = 0.0f;\n                    for (uint64_t d = 0; d < D; ++d) {\n                        dot += q[q_row + d] * k_row[d];\n                    }\n                    const float score = dot * scale;\n\n                    if (j == 0) {\n                        running_max = score;\n                        running_sum = 1.0f;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            out_row[d] = v_row[d];\n                        }\n                    } else if (score > running_max) {\n                        const float correction = expf(running_max - score);\n                        running_sum = running_sum * correction + 1.0f;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            out_row[d] = out_row[d] * correction + v_row[d];\n                        }\n                        running_max = score;\n                    } else {\n                        const float weight = expf(score - running_max);\n                        running_sum += weight;\n                        for (uint64_t d = 0; d < D; ++d) {\n                            out_row[d] += weight * v_row[d];\n                        }\n                    }\n                }\n\n                const float inv_sum = 1.0f / running_sum;\n                for (uint64_t d = 0; d < D; ++d) {\n                    out_row[d] *= inv_sum;\n                }\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should implement general causal GQA online softmax FP32. Should think details shapes B,H,T,D q; k B,Hkv,T,D v same. out B,H,T,D. scale inverse sqrt head dim. Online stable algorithm. Should have FP32 accumulation. expf. Should avoid all masked rows? causal ensures diag. General valid shapes perhaps Tq vs Tk? Contract shapes same 5 but general other valid shapes. Query row i attends 0..i. likely Tq=Tk. Could support Tq and Tk, j<=i and j<Tk. H divisible Hkv. B etc runtime. Should have no hardcode. Use size_t or uint64. Include math.h, stddef.h, stdint.h. amebench_kernel inputs outputs. Data float pointers. Index contiguous. For each b,h,i: m=-INFINITY, l=0, acc[D]=? Cannot VLA perhaps D runtime, use malloc? Standard library allowed. Could allocate per row or once. Performance not key. Could use malloc D floats and perhaps no failure handling. Better allocate output as accumulator directly, initialize zero, update in place. For each query row, out row zero. m=-inf, l=0. For j 0..i: dot FP32 sum q*k. C float operations may contract? FP32. score=dot*scale. online: if score <= m: p=expf(score-m); l += p; out[d] += p*v. Else: p=expf(score-m_new) =1 if new max score; alpha=expf(m-m_new) if m finite else 0; l = l*alpha + p; acc=acc*alpha+p*v. Standard. At end out/=l. This is stable. Could use m_new=fmaxf. For first m -inf, expf(-inf - score) issue if score -inf? scores finite inputs presumably. Large magnitude dot could overflow to inf? FP32 required. Stable. General finite. Use if (j==0) simpler: m=s;l=1; acc=v. Subsequent if s>m rescale. This avoids -inf. Diagonal exists. If Tk=0 invalid. D could zero? valid >0. scale=1.0f/sqrtf((float)D). FP32. q/k/v strides. b q offset ((b*H+h)*Tq)*D. k ((b*Hkv+hg)*Tk+j)*D. v same. out q offset. H/Hkv. Use uint64 shapes. Index size_t. Include no malloc needed. Output accumulator initialized. Complexity fine.\n\nPotential exact tolerance: online softmax expf vs oracle likely PyTorch? Should match within 1e-5. Fine. Could optimize RVV optional no.\n\n\"honest\" likely avoid hacks. Return code only.\n\nShould consider compiler default might use double for scale? 1.0f/sqrtf. Dot sum float. In C on RISC-V float operations FP32. Good.\n\nOnline algorithm variant:\nfloat m = -INFINITY, l=0;\nfor j:\n s...\n if (s > m) {\n   float alpha = (j==0)?0:expf(m-s);\n   float p=1; // exp(s-s)\n   l=l*alpha+1;\n   for d acc=acc*alpha+v;\n   m=s;\n } else {\n   float p=expf(s-m);\n   l+=p;\n   acc += p*v;\n }\nAt first j=0 m=-inf, alpha exp(-inf - finite)=0, works. If s=-inf then m-s NaN. Not expected. Could initialize with j=0 to robust. Then loop j=1. If query row i but Tk perhaps 0 invalid. all rows diag. Use nctx = i+1 capped Tk. If nctx=0, output zeros? Contract invalid, no need. General path perhaps Tq > Tk? causal only 0..i and available keys. If Tk <= i, rows beyond keys all? not valid. I can handle zero by zeros avoid NaN. But all-masked forbidden. Fine.\n\nCould process j=0..limit. If limit 0 set zeros. Use uint64_t d loops. Pointer arithmetic. Output initialized zero. First key:\nfloat dot=0; for d...\nm=dot*scale; l=1; out=v.\nThen rest.\nAt end inv_l=1.0f/l; multiply.\n\nPotential issue output initialization and first key if D etc. Fine.\n\nShould I use expf vs exp? expf correct FP32 intermediate. Running sum FP32. No fmaf to avoid different precision? dot += q*k. Compiler may fuse multiply-add at -O? FP32 accumulation still. Tolerance okay. Rescaling output each new max. Good.\n\nNo need check ABI null.\n\nOne source file."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1843,
+      "prompt_tokens": 901,
+      "total_tokens": 2744,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1023
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 900
+      },
+      "cost": 0.046529999999999995,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.00045,
+        "cache_write": 0.0,
+        "output": 0.046075
+      }
+    }
+  },
+  "elapsed_seconds": 6.178352915972937,
+  "finished_at": "2026-12-25T02:58:54.368391+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "flash_attention_causal_gqa_online",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0465300",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.c",
+      "--task",
+      "flash_attention_causal_gqa_online",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:58:54.370140+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.6116905829985626,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 33765,\n  \"instret\": 33782,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.c\",\n  \"max_abs_error\": 1.4901161193847656e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[1, 4, 5, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"flash_attention_causal_gqa_online\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 33765,
+    "instret": 33782,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.c",
+    "max_abs_error": 1.4901161193847656e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.49012e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[1, 4, 5, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "flash_attention_causal_gqa_online",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "flash_attention_causal_gqa_online",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 901,
+    "completion_tokens": 1843,
+    "total_tokens": 2744,
+    "cached_prompt_tokens": 900,
+    "gateway_elapsed_seconds": 6.178352915972937,
+    "bench_elapsed_seconds": 0.6116905829985626,
+    "estimated_cost_usd": 0.04653,
+    "gateway_reported_cost_usd": 0.046529999999999995,
+    "validated": true,
+    "cycles": 33765,
+    "instret": 33782,
+    "max_abs_error": 1.4901161193847656e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_attention_causal_gqa_online/repeat_2.log",
+    "repeat": 2
+  }
+}

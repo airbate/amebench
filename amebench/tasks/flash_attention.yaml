@@ -1,0 +1,18 @@
+name: flash_attention
+op: flash_attention
+description: Stable scaled dot-product attention without materializing a global score matrix
+inputs:
+  - {name: q, shape: [1, 2, 4, 8], dtype: float32}
+  - {name: k, shape: [1, 2, 4, 8], dtype: float32}
+  - {name: v, shape: [1, 2, 4, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [1, 2, 4, 8], dtype: float32}
+hidden_tests:
+  - {seed: 1301, distribution: normal, shapes: {q: [1, 3, 5, 4], k: [1, 3, 5, 4], v: [1, 3, 5, 4]}}
+  - {seed: 1302, distribution: scale_3, shapes: {q: [2, 1, 3, 8], k: [2, 1, 3, 8], v: [2, 1, 3, 8]}}
+  - {seed: 1303, distribution: scale_0_01, shapes: {q: [1, 2, 7, 2], k: [1, 2, 7, 2], v: [1, 2, 7, 2]}}
+  - {seed: 1304, distribution: negative, shapes: {q: [1, 1, 6, 4], k: [1, 1, 6, 4], v: [1, 1, 6, 4]}}
+precision_test: {seed: 9301, shapes: {q: [1, 2, 4, 4], k: [1, 2, 4, 4], v: [1, 2, 4, 4]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

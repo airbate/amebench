@@ -1,0 +1,36 @@
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / vec_add
+  pass (14.43s)
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rms_norm
+  pass (7.44s)
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16
+  pass (3.17s)
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_kv_compression
+  pass (2.50s)
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_grouped_gemm
+  pass (8.05s)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / vec_add
+  pass (1.32s)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rms_norm
+  pass (1.88s)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16
+  pass (3.20s)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_kv_compression
+  pass (2.42s)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_grouped_gemm
+  pass (2.32s)
+calling fireworks-nexus/glm-5p3-flash-ultrafast / vec_add
+calling fireworks-nexus/glm-5p3-flash-ultrafast / rms_norm
+calling fireworks-nexus/glm-5p3-flash-ultrafast / gemm_bf16
+calling fireworks-nexus/glm-5p3-flash-ultrafast / mla_kv_compression
+calling fireworks-nexus/glm-5p3-flash-ultrafast / moe_grouped_gemm
+calling fireworks-nexus/minimax-m4 / vec_add
+calling fireworks-nexus/minimax-m4 / rms_norm
+  pass (9.88s)
+calling fireworks-nexus/minimax-m4 / gemm_bf16
+calling fireworks-nexus/minimax-m4 / mla_kv_compression
+calling fireworks-nexus/minimax-m4 / moe_grouped_gemm
+calling stepfun-cn/step-5 / vec_add
+calling stepfun-cn/step-5 / rms_norm
+calling stepfun-cn/step-5 / gemm_bf16
+calling stepfun-cn/step-5 / mla_kv_compression
+calling stepfun-cn/step-5 / moe_grouped_gemm

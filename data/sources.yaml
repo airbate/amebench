@@ -1,0 +1,394 @@
+schema_version: 1
+updated: 2026-12-23
+policy:
+  code_copying: "All amebench reference implementations are original. External documents are cited; no xsai-blas code is copied."
+  null_gold: "gold: null means no maintainer-accepted optimized implementation has been imported or verified."
+  representative_dimensions: "Batch and sequence dimensions marked representative are benchmark choices, not values claimed to come from a model config."
+  current_hidden_visibility: "M1 YAML hidden cases are repository-visible; hidden means withheld from a solver prompt, not secret training data."
+
+references:
+  xsai_docs:
+    title: "Official kernel libraries and inference frameworks guide (M3 S9)"
+    url: "https://docs.xiangshan.cc/projects/user-guide/en/kunminghu-v2r2a/software/frameworks/"
+    license: "unverified: the documentation page states no xsai-blas license"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [gemm_bf16_real_shape]
+    use: "BF16/FP16 to FP32 and INT8 to INT32 accumulation, tile/tail constraints; documentation facts only, no code copied."
+  deepseek_v3_config:
+    title: "DeepSeek-V3 config.json (M3 S3)"
+    url: "https://huggingface.co/deepseek-ai/DeepSeek-V3/raw/main/config.json"
+    license: "Model/license terms are separate; only factual architecture metadata is used"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [fp8_blockwise_dequant_gemm, moe_noaux_router, moe_dispatch_grouped_swiglu, mla_decode_cached]
+    use: "Official hidden/FFN/expert/head dimensions, routing parameters, FP8 format, and 128x128 weight-scale blocks."
+    dimensions: {hidden: 7168, dense_ffn: 18432, moe_ffn: 2048, routed_experts: 256, active_experts: 8, heads: 128, q_lora: 1536, kv_lora: 512, qk_nope: 128, qk_rope: 64, value: 128, vocab: 129280}
+  deepseek_r1_config:
+    title: "DeepSeek-R1 config.json"
+    url: "https://huggingface.co/deepseek-ai/DeepSeek-R1/raw/main/config.json"
+    license: "Model/license terms are separate; only factual architecture metadata is used"
+    public: true
+    verified: true
+  llama3_paper:
+    title: "The Llama 3 Herd of Models, Table 3"
+    url: "https://arxiv.org/html/2407.21783"
+    license: "Paper citation only; no code copied"
+    public: true
+    verified: true
+    dimensions: {hidden: 4096, ffn: 14336, heads: 32, kv_heads: 8, vocab_paper_rounded: 128000, rope_theta: 500000}
+  llama31_config_mirror:
+    title: "NousResearch mirror of Meta-Llama-3.1-8B config.json (not an official Meta repository)"
+    url: "https://huggingface.co/NousResearch/Meta-Llama-3.1-8B/raw/main/config.json"
+    license: "Mirror config; upstream model license not relied upon for code"
+    public: true
+    verified: true
+    caveat: "Official meta-llama/Llama-3.1-8B config returned HTTP 401; mirror agrees with paper dimensions and gives vocab 128256."
+  qwen3_config:
+    title: "Qwen3-8B config.json (M3 S1)"
+    url: "https://huggingface.co/Qwen/Qwen3-8B/raw/main/config.json"
+    license: "Model/license terms are separate; only factual architecture metadata is used"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [fused_swiglu_mlp, qk_rmsnorm_rope, rmsnorm_quantize_int8, flash_attention_causal_gqa_online, paged_gqa_decode, gemm_bf16_real_shape]
+    use: "Official hidden/FFN/head dimensions, BF16, RMS epsilon, and RoPE theta; S/B are benchmark choices."
+    dimensions: {hidden: 4096, ffn: 12288, heads: 32, kv_heads: 8, head_dim: 128, vocab: 151936, rope_theta: 1000000, rms_eps: 0.000001}
+  qwen3_modeling:
+    title: "Transformers Qwen3 modeling source (M3 S2)"
+    url: "https://github.com/huggingface/transformers/blob/fe275240f1d891e3411c1d688cfeb14dab5f3a6e/src/transformers/models/qwen3/modeling_qwen3.py"
+    license: "Apache-2.0 (LICENSE verified at the pinned commit); mathematical semantics only, no code copied"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: fe275240f1d891e3411c1d688cfeb14dab5f3a6e
+    used_by: [fused_swiglu_mlp, qk_rmsnorm_rope, flash_attention_causal_gqa_online]
+    use: "Per-head Q/K RMSNorm before RoPE, rotate-half pairing, gate/up-SiLU-mul-down data flow, and GQA head relationship."
+  deepseek_v3_inference:
+    title: "DeepSeek-V3 official inference/model.py (M3 S4)"
+    url: "https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py"
+    license: "MIT (LICENSE-CODE verified at the pinned commit); routing semantics only, no code copied"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: 9b4e9788e4a3a731f7567338ed15d3ec549ce03b
+    used_by: [moe_noaux_router, moe_dispatch_grouped_swiglu]
+    use: "Bias is selection-only; group top-2 sum, group mask, expert top-k, original sigmoid weights, normalization, and route scale."
+  deepseek_v3_report:
+    title: "DeepSeek-V3 Technical Report (M3 S5)"
+    url: "https://arxiv.org/html/2412.19437"
+    license: "Paper citation only; no code copied"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [fp8_blockwise_dequant_gemm, moe_noaux_router, mla_decode_cached]
+    use: "MLA 192=128+64 dimensions and inverse-sqrt(192) scale; sigmoid/bias/original-affinity routing description."
+  flash_attention_2:
+    title: "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning (M3 S6)"
+    url: "https://arxiv.org/html/2307.08691"
+    license: "Paper citation only; no code copied"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [flash_attention_causal_gqa_online]
+    use: "Online softmax running max/sum and tile rescaling semantics; no GPU warp parameters or performance claims."
+  paged_attention:
+    title: "Efficient Memory Management for Large Language Model Serving with PagedAttention (M3 S7)"
+    url: "https://arxiv.org/html/2309.06180"
+    license: "Paper citation only; no code copied"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [paged_gqa_decode]
+    use: "Logical-to-physical KV block mapping and non-contiguous decode access; block size is an amebench parameter."
+  onnx_quantize_linear:
+    title: "ONNX QuantizeLinear operator documentation (M3 S8)"
+    url: "https://onnx.ai/onnx/operators/onnx__QuantizeLinear.html"
+    license: "Apache-2.0 ONNX project; operator semantics only, no code copied"
+    public: true
+    verified: true
+    accessed: 2026-12-23
+    commit: null
+    used_by: [rmsnorm_quantize_int8]
+    use: "saturate(x/scale + zero_point), round-to-nearest-even, INT8 range, and scale semantics; symmetric zero_point=0 is an amebench contract."
+  qimeng_repo:
+    title: "QiMeng-LibBench / QM-LibBench"
+    url: "https://github.com/WisdomJoy/QM-LibBench"
+    license: "unverified: no license found on the fetched repository page"
+    public: true
+    verified: "repository structure verified; total 85 and per-library counts only partially verified from secondary reports"
+  tritonbench:
+    title: "TritonBench: Benchmarking Large Language Model Capabilities for Generating Triton Operators"
+    url: "https://arxiv.org/html/2502.14752"
+    license: "Apache-2.0 repository; paper cited for provenance only"
+    public: true
+    verified: true
+  realistic_tritonbench:
+    title: "RealisticTritonBench"
+    url: "https://arxiv.org/html/2608.12004v1"
+    license: "repository license not found; paper cited for method only"
+    public: true
+    verified: true
+  rvv_bench:
+    title: "rvv-bench"
+    url: "https://github.com/camel-cdr/rvv-bench"
+    license: "MIT"
+    public: true
+    verified: true
+  hbench:
+    title: "HBENCH microarchitecture suite"
+    url: "https://github.com/crojasmrls/hbench"
+    license: "Apache-2.0"
+    public: true
+    verified: true
+
+# Every entry has source/gold/workload provenance. Existing M1 shapes are synthetic;
+# planned real_model workloads do not imply that those workloads have already run.
+tasks:
+  - name: vec_add
+    status: existing
+    category: elementwise
+    provenance: [xsai_docs]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/riscv/vec_add_scalar.c", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[16], [31], [7], [64], [12]], dtype: float32, seeds: [2101, 2102, 2103, 2104]}
+      planned_real_model: {model: Qwen3-8B, operation: residual_add, shape: "[S,4096] + [S,4096], S=128 representative", dtype: bfloat16, source_ref: qwen3_config}
+    reference_implementation: "Original NumPy oracle and original scalar C baseline; no external kernel code."
+  - name: reduce_sum
+    status: existing
+    category: reduction
+    provenance: [rvv_bench]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/riscv/reduce_sum_scalar.c", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[4, 8], [3, 12], [5, 4], [2, 16], [6, 6]], dtype: float32, seeds: [2201, 2202, 2203, 2204]}
+      planned_real_model: null
+    reference_implementation: "Original NumPy oracle and original scalar C baseline; rvv-bench is organization inspiration only."
+  - name: sigmoid
+    status: existing
+    category: activation
+    provenance: [deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/riscv/sigmoid_scalar.c", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[8, 8], [5, 11], [3, 7], [2, 16], [9, 4]], dtype: float32, seeds: [1801, 1802, 1803, 1804]}
+      planned_real_model: {model: DeepSeek-V3, operation: sigmoid_router_scores, shape: "[S,256], S=128 representative", dtype: float32, source_ref: deepseek_v3_config, note: "Config verifies 256 routed experts and sigmoid scoring; S is a benchmark choice."}
+    reference_implementation: "Original stable NumPy/C sigmoid."
+  - name: silu
+    status: existing
+    category: activation
+    provenance: [xsai_docs, qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[8, 8], [5, 11], [3, 7], [2, 16], [9, 4]], dtype: float32, seeds: [1701, 1702, 1703, 1704]}
+      planned_real_model: {model: Qwen3-8B, operation: SwiGLU_activation, shape: "[S,12288], S=128 representative", dtype: bfloat16, source_ref: qwen3_config}
+    reference_implementation: "Original NumPy oracle; new scalar C required."
+  - name: softmax
+    status: existing
+    category: normalization
+    provenance: [xsai_docs, qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[4, 8], [3, 12], [5, 4], [2, 16], [6, 6]], dtype: float32, seeds: [1901, 1902, 1903, 1904]}
+      planned_real_model: {model: Qwen3-8B, operation: attention_score_softmax, shape: "[1,32,S,S], S=128 representative", dtype: float32_accumulation, source_ref: qwen3_config}
+    reference_implementation: "Original stable NumPy oracle; new scalar C required."
+  - name: rms_norm
+    status: existing
+    category: normalization
+    provenance: [xsai_docs, qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[4, 8], [3, 12], [5, 4], [2, 16], [6, 6]], dtype: float32, seeds: [1501, 1502, 1503, 1504]}
+      planned_real_model: {model: Qwen3-8B, operation: RMSNorm, shape: "[S,4096], weight [4096], S=128 representative", dtype: bfloat16, eps: 0.000001, source_ref: qwen3_config}
+    reference_implementation: "Original NumPy oracle; new scalar C required."
+  - name: matmul_bf16
+    status: existing
+    category: matrix
+    provenance: [xsai_docs, deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: ["[4,6]x[6,5]", "[7,9]x[9,3]", "[3,5]x[5,8]", "[8,2]x[2,6]", "[5,7]x[7,4]"], dtype: bfloat16_to_float32, seeds: [1101, 1102, 1103, 1104]}
+      planned_real_model: {model: DeepSeek-V3, operation: dense_FFN_projection, shape: "[128,7168]x[7168,18432]", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config, note: "M=128 representative; K/N from config."}
+    reference_implementation: "Original NumPy/PyTorch-optional oracle; new scalar C required."
+  - name: group_gemm
+    status: existing
+    category: matrix
+    provenance: [deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: ["[2,3,4]x[2,4,5]", "[3,2,6]x[3,6,4]", "[2,5,3]x[2,3,7]", "[4,2,5]x[4,5,2]", "[1,7,4]x[1,4,6]"], dtype: float32, seeds: [1201, 1202, 1203, 1204]}
+      planned_real_model: {model: DeepSeek-V3, operation: active_MoE_expert_group, shape: "G=8, [1,7168]x[7168,2048] per group", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config, note: "One token and its 8 active experts; simplified equal-size grouping."}
+    reference_implementation: "Original NumPy oracle; new scalar C required."
+  - name: rope
+    status: existing
+    category: positional_encoding
+    provenance: [qwen3_config, llama3_paper]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: ["x[2,4,3,8]", "x[1,5,2,4]", "x[2,3,1,12]", "x[1,7,2,6]", "x[3,2,2,8]"], dtype: float32, seeds: [1601, 1602, 1603, 1604]}
+      planned_real_model: {model: Qwen3-8B, operation: rotary_embedding, shape: "x[1,S,32,128], cos/sin[S,64], S=128 representative", dtype: bfloat16, rope_theta: 1000000, source_ref: qwen3_config}
+    reference_implementation: "Original NumPy rotate-half oracle; new scalar C required."
+  - name: flash_attention
+    status: existing
+    category: attention
+    provenance: [qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: ["q/k/v[1,2,4,8]", "q/k/v[1,3,5,4]", "q/k/v[2,1,3,8]", "q/k/v[1,2,7,2]", "q/k/v[1,1,6,4]"], dtype: float32, seeds: [1301, 1302, 1303, 1304]}
+      planned_real_model: {model: Qwen3-8B, operation: prefill_attention_after_KV_head_expansion, shape: "q/k/v[1,32,S,128], S=128 representative", dtype: float32_accumulation, source_ref: qwen3_config, note: "Expanded KV heads are an explicit simplification of GQA."}
+    reference_implementation: "Original stable NumPy oracle; new scalar C required."
+  - name: flash_mla
+    status: existing
+    category: attention
+    provenance: [deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: ["q/k[1,2,4,8],v[1,2,4,4]", "q/k[1,3,5,4],v[1,3,5,6]", "q/k[2,1,3,8],v[2,1,3,2]", "q/k[1,2,7,2],v[1,2,7,4]", "q/k[1,1,6,4],v[1,1,6,8]"], dtype: float32, seeds: [1401, 1402, 1403, 1404]}
+      planned_real_model: {model: DeepSeek-V3, operation: MLA_shape_variant, shape: "q/k[1,128,S,192], v[1,128,S,128], S=128 representative", dtype: float32_accumulation, source_ref: deepseek_v3_config, note: "192=128 qk_nope+64 qk_rope; not the complete latent compression pipeline."}
+    reference_implementation: "Original NumPy oracle; new scalar C required."
+  - name: top_k
+    status: existing
+    category: selection
+    provenance: [deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py", license: MIT, public: true}
+    gold: null
+    workload:
+      current: {kind: synthetic, shapes: [[4, 8], [3, 12], [5, 4], [2, 16], [6, 6]], dtype: float32, seeds: [2001, 2002, 2003, 2004], k: 3}
+      planned_real_model: {model: DeepSeek-V3, operation: MoE_router_top_k, shape: "[S,256], k=8, S=128 representative", dtype: float32, source_ref: deepseek_v3_config, note: "Current task compares values only; indices/tie policy must be added before real router use."}
+    reference_implementation: "Original NumPy oracle; new scalar C required."
+
+  - name: vec_mul
+    status: implemented
+    category: elementwise
+    provenance: [xsai_docs, qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: Qwen3-8B, operation: SwiGLU_gate_multiply, shape: "[S,12288]*[S,12288], S=128 representative", dtype: bfloat16, source_ref: qwen3_config}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: vec_div
+    status: implemented
+    category: elementwise
+    provenance: [xsai_docs]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload: {kind: synthetic_plus_official_operator, shape: "[S,4096]/[S,4096], S=128 representative; hidden tails and near-zero divisors", dtype: float32, source_ref: xsai_docs, real_model_claim: false}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: gelu
+    status: implemented
+    category: activation
+    provenance: [xsai_docs]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload: {kind: synthetic_plus_official_operator, shape: "[S,4096], S=128 representative; exact and tanh variants separated", dtype: float32, source_ref: xsai_docs, real_model_claim: false}
+    reference_implementation: "New original NumPy oracle and scalar C required; define exact GELU, do not silently mix approximations."
+  - name: layernorm
+    status: implemented
+    category: normalization
+    provenance: [xsai_docs]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload: {kind: synthetic_plus_official_operator, shape: "[S,4096], weight/bias[4096], S=128 representative", dtype: float32, source_ref: xsai_docs, real_model_claim: false}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: gemv_bf16
+    status: implemented
+    category: matrix
+    provenance: [xsai_docs, llama3_paper, llama31_config_mirror]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: Llama-3.1-8B, operation: decode_lm_head_GEMV, shape: "[1,4096]x[4096,128256]", dtype: bfloat16_to_float32, source_refs: [llama3_paper, llama31_config_mirror], note: "Paper verifies model dim; public mirror supplies exact vocab. Official config not directly read (401)."}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: gemm_bf16
+    status: implemented
+    category: matrix
+    provenance: [xsai_docs, qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: Qwen3-8B, operation: FFN_up_projection, shape: "[128,4096]x[4096,12288]", dtype: bfloat16_to_float32, source_ref: qwen3_config}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: mlp_gate_up_silu
+    status: implemented
+    category: fused_mlp
+    provenance: [qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/mlp_gate_up_silu.py", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: Qwen3-8B, operation: fused_SwiGLU, shape: "x[S,4096], gate/up[4096,12288], down input[S,12288], S=128 representative", dtype: bfloat16_to_float32, source_ref: qwen3_config}
+    reference_implementation: "New original composed NumPy oracle and scalar C required."
+  - name: moe_grouped_gemm
+    status: implemented
+    category: moe
+    provenance: [deepseek_v3_config, qimeng_repo]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: DeepSeek-V3, operation: routed_expert_grouped_GEMM, shape: "G=8, variable tokens/group, K=7168, N=2048; total S=128 representative", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config}
+    reference_implementation: "New original NumPy oracle and scalar C required; no QM-LibBench code copied."
+  - name: mla_q_projection
+    status: implemented
+    category: mla
+    provenance: [deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: DeepSeek-V3, operation: query_low_rank_projection, shape: "[S,7168]x[7168,1536], S=128 representative", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: mla_kv_compression
+    status: implemented
+    category: mla
+    provenance: [deepseek_v3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: DeepSeek-V3, operation: compressed_KV_projection, shape: "[S,7168]x[7168,576], S=128 representative", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config, note: "576=kv_lora_rank 512 + qk_rope_head_dim 64."}
+    reference_implementation: "New original NumPy oracle and scalar C required."
+  - name: gqa_attention_decode
+    status: implemented
+    category: attention
+    provenance: [qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/gqa_attention_decode.py", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: Qwen3-8B, operation: GQA_decode, shape: "q[1,32,1,128], k/v[1,8,S,128], S=128 representative", dtype: float32_accumulation, source_ref: qwen3_config}
+    reference_implementation: "New original NumPy oracle and scalar C required; no implicit KV expansion in the ABI."
+  - name: embedding_lookup
+    status: implemented
+    category: memory
+    provenance: [qwen3_config]
+    source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/ (task-named honest reference)", license: MIT, public: true}
+    gold: null
+    workload:
+      planned_real_model: {model: Qwen3-8B, operation: token_embedding_lookup, shape: "table[151936,4096], indices[S], S=128 representative", dtype: bfloat16, source_ref: qwen3_config}
+    reference_implementation: "New original NumPy oracle and scalar C required; integer indices and bounds checks are part of the contract."
+
+  # M3 W10a: Python contracts/oracles only. Full and proxy shapes are declared
+  # separately; no QEMU or full-shape performance result is implied.
+  - {name: fused_swiglu_mlp, status: implemented_w10a_python, category: fused_mlp, provenance: [qwen3_config, qwen3_modeling], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/fused_swiglu_mlp.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "x[128,4096], gate/up[4096,12288], down[12288,4096]", qemu_proxy_shape: "x[2,16], gate/up[16,12], down[12,16]", status: not_run_w10a}}
+  - {name: qk_rmsnorm_rope, status: implemented_w10a_python, category: positional_encoding, provenance: [qwen3_config, qwen3_modeling], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/qk_rmsnorm_rope.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "q[1,128,32,128], k[1,128,8,128]", qemu_proxy_shape: "q[1,4,4,8], k[1,4,2,8]", status: not_run_w10a}}
+  - {name: rmsnorm_quantize_int8, status: implemented_w10a_python, category: quantization, provenance: [qwen3_config, onnx_quantize_linear], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/rmsnorm_quantize_int8.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "x[128,4096], weight[4096]", qemu_proxy_shape: "x[4,130], weight[130]", status: not_run_w10a, note: "Synthetic INT8 composition, not a Qwen3 native quantization claim."}}
+  - {name: fp8_blockwise_dequant_gemm, status: implemented_w10a_python, category: quantized_matrix, provenance: [deepseek_v3_config, deepseek_v3_report], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/fp8_blockwise_dequant_gemm.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "[128,7168]x[7168,18432], 128x128 scales", qemu_proxy_shape: "[2,130]x[130,5]", status: not_run_w10a_resource_bound}}
+  - {name: moe_noaux_router, status: implemented_w10a_python, category: moe_router, provenance: [deepseek_v3_config, deepseek_v3_inference, deepseek_v3_report], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/moe_noaux_router.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "logits[128,256], top_k=8", qemu_proxy_shape: "logits[3,32], same group parameters", status: not_run_w10a}}
+  - {name: moe_dispatch_grouped_swiglu, status: implemented_w10a_python, category: moe, provenance: [deepseek_v3_config, deepseek_v3_inference], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/moe_dispatch_grouped_swiglu.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "x[128,7168], 256 experts, top_k=8, N=2048", qemu_proxy_shape: "x[3,8], 4 experts, top_k=2, N=3", status: not_run_w10a_resource_bound}}
+  - {name: flash_attention_causal_gqa_online, status: implemented_w10a_python, category: attention, provenance: [qwen3_config, qwen3_modeling, flash_attention_2], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/flash_attention_causal_gqa_online.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "q[1,32,128,128], k/v[1,8,128,128]", qemu_proxy_shape: "q[1,4,5,8], k/v[1,2,5,8]", status: not_run_w10a}}
+  - {name: paged_gqa_decode, status: implemented_w10a_python, category: paged_attention, provenance: [qwen3_config, paged_attention], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/paged_gqa_decode.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "q[B,32,1,128], 8 KV heads, logical S=128", qemu_proxy_shape: "q[2,4,1,4], block_size=3", status: not_run_w10a}}
+  - {name: mla_decode_cached, status: implemented_w10a_python, category: mla, provenance: [deepseek_v3_config, deepseek_v3_report], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/mla_decode_cached.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "q[B,128,1,192], k[B,S,128,192], v[B,S,128,128]", qemu_proxy_shape: "q[2,4,1,8], k[2,7,4,8], v[2,7,4,4]", status: not_run_w10a}}
+  - {name: gemm_bf16_real_shape, status: implemented_w10a_python, category: matrix, provenance: [qwen3_config, xsai_docs], source: {kind: original_unoptimized, reference: "amebench/oracle.py; examples/gemm_bf16_real_shape.py", license: MIT, public: true}, gold: null, workload: {full_model_shape: "[128,4096]x[4096,12288]", qemu_proxy_shape: "[4,130]x[130,7]", status: not_run_w10a_resource_bound}}

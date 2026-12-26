@@ -1,0 +1,18 @@
+name: vec_div
+op: vec_div
+description: Elementwise division of two equal-shaped tensors with finite nonzero divisors
+inputs:
+  - {name: a, shape: [4, 8], dtype: float32}
+  - {name: b, shape: [4, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [4, 8], dtype: float32}
+hidden_tests:
+  - {seed: 3201, distribution: normal, shapes: {a: [3, 12], b: [3, 12]}}
+  - {seed: 3202, distribution: scale_3, shapes: {a: [5, 4], b: [5, 4]}}
+  - {seed: 3203, distribution: scale_0_01, shapes: {a: [2, 16], b: [2, 16]}}
+  - {seed: 3204, distribution: negative, shapes: {a: [6, 6], b: [6, 6]}}
+precision_test: {seed: 9321, shapes: {a: [3, 8], b: [3, 8]}}
+workload: {kind: synthetic_plus_official_operator, shape: "[S,4096]/[S,4096], S=128 representative", real_model_claim: false}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

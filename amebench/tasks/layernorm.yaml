@@ -1,0 +1,20 @@
+name: layernorm
+op: layernorm
+description: Layer normalization over the last dimension with per-channel weight and bias
+parameters: {eps: 1.0e-5}
+inputs:
+  - {name: x, shape: [4, 8], dtype: float32}
+  - {name: weight, shape: [8], dtype: float32}
+  - {name: bias, shape: [8], dtype: float32}
+outputs:
+  - {name: out, shape: [4, 8], dtype: float32}
+hidden_tests:
+  - {seed: 3401, distribution: normal, shapes: {x: [3, 12], weight: [12], bias: [12]}}
+  - {seed: 3402, distribution: scale_3, shapes: {x: [5, 4], weight: [4], bias: [4]}}
+  - {seed: 3403, distribution: scale_0_01, shapes: {x: [2, 16], weight: [16], bias: [16]}}
+  - {seed: 3404, distribution: negative, shapes: {x: [6, 6], weight: [6], bias: [6]}}
+precision_test: {seed: 9341, shapes: {x: [3, 8], weight: [8], bias: [8]}}
+workload: {kind: synthetic_plus_official_operator, shape: "[S,4096], weight/bias[4096], S=128 representative", real_model_claim: false}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:57:15.792011+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: vec_add\nop: vec_add\ndescription: Elementwise addition of two equal-shaped vectors\ninputs:\n- name: a\n  shape:\n  - 16\n  dtype: float32\n- name: b\n  shape:\n  - 16\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 16\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-ac43115d",
+    "created": 1798023436,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    a, b = inputs\n    return np.add(a, b, dtype=np.float32)",
+          "role": "assistant",
+          "reasoning_content": "I need respond exactly one complete Python source file no prose markdown. Should implement kernel(*inputs) vec_add general shapes. Should consider honest CPU operator kernel. Simple import numpy as np def kernel(a,b): return np.add(a,b,dtype? output float32). Inputs float32 equal-shaped vectors but general other valid shapes. Should have new array no view. np.add(a,b) yields new float32. Could use np.asarray? Should have bfloat16 note irrelevant. Should declared dtype float32. General path other valid shapes likely vectors any length. Could do a = np.asarray(a, dtype=np.float32); b similarly; return np.add(a,b,dtype=np.float32) perhaps dtype argument supported ufunc. Output new. Deterministic. Could simply:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    a,b=inputs\n    return np.add(a,b,dtype=np.float32)\n\nWill np.add dtype float32 ensure accumulation float32. Yes. Inputs NumPy arrays. Output shape. No mutation. General broadcasting? equal shaped. Fine. Is \"one new NumPy-compatible array\" np.add returns ndarray. Could use np.asarray inputs? Not needed. Potential dtype float32. Exact. Should have no extra."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 292,
+      "prompt_tokens": 433,
+      "total_tokens": 725,
+      "completion_tokens_details": {
+        "reasoning_tokens": 249
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 432
+      },
+      "cost": 0.007521,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.000216,
+        "cache_write": 0.0,
+        "output": 0.0073
+      }
+    }
+  },
+  "elapsed_seconds": 1.392779874993721,
+  "finished_at": "2026-12-23T10:57:17.184814+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0075210",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/vec_add/repeat_2.py",
+      "--task",
+      "vec_add",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:57:17.186556+00:00",
+    "elapsed_seconds": 0.1639959159947466,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            31\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            31\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2101\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            7\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            7\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2102\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            64\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            64\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2103\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2104\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 2101\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 2102\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 2103\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 2104\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        16\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        16\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/vec_add/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"vec_add\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

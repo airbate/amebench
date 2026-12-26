@@ -1,0 +1,24 @@
+name: mla_decode_cached
+op: mla_decode_cached
+description: Cached MLA-shaped decode attention with 192-wide Q/K, independent 128-wide V, and per-request lengths
+track: general
+parameters: {qk_width: 192, value_width: 128, scale: inverse_sqrt_192, qk_rope: preapplied}
+inputs:
+  - {name: q, shape: [2, 4, 1, 8], dtype: float32}
+  - {name: k_cache, shape: [2, 7, 4, 8], dtype: float32}
+  - {name: v_cache, shape: [2, 7, 4, 4], dtype: float32}
+  - {name: sequence_lengths, shape: [2], dtype: int32}
+outputs:
+  - {name: out, shape: [2, 4, 1, 4], dtype: float32}
+hidden_tests:
+  - {seed: 5901, distribution: normal, shapes: {q: [1, 6, 1, 6], k_cache: [1, 5, 6, 6], v_cache: [1, 5, 6, 3], sequence_lengths: [1]}, pattern: cache_lengths}
+  - {seed: 5902, distribution: scale_3, shapes: {q: [2, 4, 1, 8], k_cache: [2, 4, 4, 8], v_cache: [2, 4, 4, 2], sequence_lengths: [2]}}
+  - {seed: 5903, distribution: scale_0_01, shapes: {q: [3, 2, 1, 4], k_cache: [3, 8, 2, 4], v_cache: [3, 8, 2, 6], sequence_lengths: [3]}, pattern: cache_lengths}
+  - {seed: 5904, distribution: negative, shapes: {q: [2, 3, 1, 2], k_cache: [2, 6, 3, 2], v_cache: [2, 6, 3, 5], sequence_lengths: [2]}}
+precision_test: {seed: 9591, shapes: {q: [2, 4, 1, 8], k_cache: [2, 7, 4, 8], v_cache: [2, 7, 4, 4], sequence_lengths: [2]}, pattern: cache_lengths}
+precision_lock: "Q/K/V cache are FP32 and Q/K already contain their nope+rope components. For each request only cache rows [0,sequence_lengths[b]) participate. Dot products and stable softmax use scale=1/sqrt(q.shape[-1]) (192 at full shape), V width is independent (128 at full shape), accumulation/output are FP32."
+real_model_workload: {model: DeepSeek-V3, operation: MLA_shape_cached_decode, full_model_shape: "q[B,128,1,192], k_cache[B,128,128,192], v_cache[B,128,128,128], independent lengths", qemu_proxy_shape: "q[2,4,1,8], k_cache[2,7,4,8], v_cache[2,7,4,4]", qemu_proxy_case: {seed: 15901, distribution: normal, shapes: {q: [2, 4, 1, 8], k_cache: [2, 7, 4, 8], v_cache: [2, 7, 4, 4], sequence_lengths: [2]}, pattern: cache_lengths}, full_status: not_run_w10a, proxy_status: passed_w10b_qemu, source_refs: [deepseek_v3_config, deepseek_v3_report], boundary: "MLA-shaped cached attention only; no latent absorption, FP8 cache, or complete inference pipeline."}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Existing flash_mla tolerance, with explicit length and independent value-width cases; no NaN-masking is permitted."

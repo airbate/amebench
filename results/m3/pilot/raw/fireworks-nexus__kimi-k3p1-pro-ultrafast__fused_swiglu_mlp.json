@@ -1,0 +1,140 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T14:57:32.808477+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: fused_swiglu_mlp\nop: fused_swiglu_mlp\ndescription: Complete Qwen3-style SwiGLU MLP with gate/up projections, SiLU, multiplication,\n  and down projection\ntrack: general\ninputs:\n- name: x\n  shape:\n  - 3\n  - 6\n  dtype: bfloat16\n- name: gate\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\n- name: up\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\n- name: down\n  shape:\n  - 5\n  - 6\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 3\n  - 6\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: BF16 storage is RNE-rounded FP32 containers; gate/up and down use\n  FP32 accumulation, SiLU/mul retain FP32 intermediate values, output is FP32. The\n  independent oracle evaluates in FP64 and rounds only the final output.\ntolerance_basis: Matches existing BF16 GEMM tasks; FP64 oracle bounds FP32 accumulation\n  while allowing normal reduction-order differences.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-968d2587",
+    "created": 1798037853,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\n#include <math.h>\n#include <stdint.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *x = (const float *)inputs[0].data;\n    const float *gate = (const float *)inputs[1].data;\n    const float *up = (const float *)inputs[2].data;\n    const float *down = (const float *)inputs[3].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t m_size = inputs[0].shape[0];\n    const uint64_t k_size = inputs[0].shape[1];\n    const uint64_t h_size = inputs[1].shape[1];\n\n    for (uint64_t m = 0; m < m_size; ++m) {\n        float *out_row = out + m * k_size;\n        const float *x_row = x + m * k_size;\n\n        for (uint64_t n = 0; n < k_size; ++n) {\n            out_row[n] = 0.0f;\n        }\n\n        for (uint64_t h = 0; h < h_size; ++h) {\n            float gate_acc = 0.0f;\n            float up_acc = 0.0f;\n\n            for (uint64_t k = 0; k < k_size; ++k) {\n                const float xv = x_row[k];\n                gate_acc += xv * gate[k * h_size + h];\n                up_acc += xv * up[k * h_size + h];\n            }\n\n            const float silu = gate_acc / (1.0f + expf(-gate_acc));\n            const float hidden = silu * up_acc;\n            const float *down_row = down + h * k_size;\n\n            for (uint64_t n = 0; n < k_size; ++n) {\n                out_row[n] += hidden * down_row[n];\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should reason implementation. Task fused SwiGLU MLP x [M,K] bf16 stored float32, gate/up [K,H], down [H,K], out [M,K] float32. Should have FP32 accumulation gate/up and down, SiLU/mul FP32 intermediate. Oracle FP64 rounds final. Tolerance tight 1e-5 rel 1e-6 abs. Should implement general shapes runtime. Use expf for SiLU? SiLU = g/(1+exp(-g)), FP32. Accumulate float. Should be careful with operation ordering and precision. Inputs quantized float. Output = sum_h down[h,n] * (silu(sum_k x[m,k]*gate[k,h]) * sum_k x[m,k]*up[k,h]). Should allocate intermediate perhaps malloc. Could avoid huge memory by per row H arrays. General valid shapes. Include stdlib math stdint perhaps. Export function. Handle zero dimensions. Should have no hardcode public shapes. Use shapes. M=inputs[0].shape[0], K=shape[1], H=inputs[1].shape[1]. Validate? Contract valid. Output contiguous. Use malloc H floats for gate/up activations or compute per output? Best per row allocate gu? I can compute hidden H arrays then down. FP32 accumulation. C float operations may be contracted FMA? RISC-V compile could use FMA, normal reduction differences allowed. expf returns float. SiLU overflow handling: g / (1+expf(-g)). For large negative expf overflow -> inf, g/inf = -0 okay. Large positive expf(-g)=0. Fine. Could use 1.0f. Multiplication float. Down accumulation float. Output deterministic.\n\nPotential precision issue: oracle FP64 and tolerance. FP32 accumulation expected. Use float acc, acc += x*g. In C on RISC-V float operations are float. expf. Should output final. Memory allocation failure? Could fallback? Not needed but honest robust. Could allocate 2*H floats. If H=0, malloc(0) may null; output zeros because down sum empty. M/K perhaps zero. General path. I can allocate hidden arrays once and reuse each row. gate_act and up_act. For each m,h compute. Then silu and multiply store one array, perhaps only one H needed: compute gate and up accum per h, hidden[h] = (g / (1+expf(-g))) * u. Then for n output sum. One malloc H floats. If allocation fails, could compute each output by recomputing hidden for each h, no allocation. But unnecessary complexity. Should return exactly source. Could use size_t and uint64_t. Shapes uint64_t, indexing. malloc H * sizeof(float), overflow? Valid shapes reasonable. Include stddef. If H > SIZE_MAX etc not needed. Could avoid dynamic allocation entirely by compute output with temporary hidden per h? Should store H to avoid recompute. Could allocate. If malloc fails, outputs? Not specified. Better robust fallback no allocation: for each m,n,h recompute gate/up, costly but correct. Or use per h and accumulate all n outputs, requiring initialize out row zeros and update as h computed. This needs no hidden allocation! For each row m: initialize out[m*K+n]=0 for n. For h: compute g,u; a = silu(g)*u; for n: out[m*K+n] += a*down[h*K+n]. This accumulation order h ascending same. FP32. This is general and no memory. It changes memory access but fine. Gate/up accumulators. This avoids malloc. Complexity same. Output initialized. If K=0, g/u=0, silu(0)=0, hidden 0, output zero. H=0 output zero. M=0 no op. Shapes from inputs. Down shape H,K. Out M,K. Use uint64_t loops. Pointer types const float*. itemsize ignored. All good.\n\nSiLU FP32: float s = g / (1.0f + expf(-g)); float a=s*u. Compiler optimization could use exp (double)? expf correct. Note precision lock says SiLU/mul retain FP32 intermediate values. Yes.\n\nPotential x/gate/up/down BF16 storage RNE quantized float containers, just read. No rounding needed.\n\nOne subtlety: down accumulation output update out[...] += a * down. In C, out loaded/stored each h but float. Could use local output array? No. FP32 each step. Good.\n\nCould compute down dot after all hidden to improve cache but no need. Public M3 K6 H5. Performance irrelevant. \"operator kernel\" perhaps expected optimized but correctness primary. Could use RVV optional. Scalar acceptable.\n\nShould I handle alias outputs inputs? Contract no alias outputs to inputs means don't set pointer. I write only output. Fine.\n\nNo main. Exactly code. Could include math.h stdint.h and amebench_abi.h. Use expf requires libm available. Static link likely -lm. Yes.\n\nQuestion tolerance: FP64 oracle final output, FP32 accumulation. For SiLU, using expf vs oracle FP64 could differ ~1e-7 relative, within tolerance. Tight atol 1e-6. Values BF16 moderate. Good.\n\nCould use stable SiLU to avoid expf overflow? expf overflow is defined to inf, output -0. For large negative g, true tiny value perhaps underflow, okay. For g = -inf? Inputs BF16 quantized finite perhaps could be inf? BF16 storage could include inf? Valid distributions likely finite. No need.\n\nPotential FMA differences allowed. Use no fast math.\n\nReturn code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1650,
+      "prompt_tokens": 835,
+      "total_tokens": 2485,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1206
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.04542499999999999,
+      "cost_details": {
+        "uncached_input": 0.004175,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.041249999999999995
+      }
+    }
+  },
+  "elapsed_seconds": 6.351695791003294,
+  "finished_at": "2026-12-23T14:57:39.160217+00:00",
+  "run_label": "m3_pilot",
+  "task": "fused_swiglu_mlp",
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0454250",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/pilot/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.c",
+      "--task",
+      "fused_swiglu_mlp",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-23T14:57:39.161794+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.6273485830170102,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 18380,\n  \"instret\": 18388,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/pilot/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.c\",\n  \"max_abs_error\": 3.814697265625e-06,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=3.8147e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[2, 16]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"fused_swiglu_mlp\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 18380,
+    "instret": 18388,
+    "iterations": 10,
+    "kernel": "/work/results/m3/pilot/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.c",
+    "max_abs_error": 3.814697265625e-06,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=3.8147e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 pilot; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[2, 16]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "fused_swiglu_mlp",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "fused_swiglu_mlp",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 835,
+    "completion_tokens": 1650,
+    "total_tokens": 2485,
+    "cached_prompt_tokens": 0,
+    "gateway_elapsed_seconds": 6.351695791003294,
+    "bench_elapsed_seconds": 0.6273485830170102,
+    "estimated_cost_usd": 0.045425,
+    "gateway_reported_cost_usd": 0.04542499999999999,
+    "validated": true,
+    "cycles": 18380,
+    "instret": 18388,
+    "max_abs_error": 3.814697265625e-06,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/pilot/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.json",
+    "submission_path": "results/m3/pilot/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.c",
+    "bench_path": "results/m3/pilot/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.json",
+    "log_path": "results/m3/pilot/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp.log"
+  }
+}

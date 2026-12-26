@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:59:08.237212+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: paged_gqa_decode\nop: paged_gqa_decode\ndescription: Single-query GQA decode through a shuffled paged KV block table with\n  per-request lengths\ntrack: general\nparameters:\n  block_size: 3\n  scale: inverse_sqrt_head_dim\n  unused_block_table_entry: -1\n  qk_rope: preapplied\ninputs:\n- name: q\n  shape:\n  - 2\n  - 4\n  - 1\n  - 4\n  dtype: float32\n- name: k_cache\n  shape:\n  - 8\n  - 2\n  - 3\n  - 4\n  dtype: float32\n- name: v_cache\n  shape:\n  - 8\n  - 2\n  - 3\n  - 4\n  dtype: float32\n- name: block_table\n  shape:\n  - 2\n  - 3\n  dtype: int32\n- name: sequence_lengths\n  shape:\n  - 2\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 2\n  - 4\n  - 1\n  - 4\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q and physical K/V cache are FP32; attention arithmetic is FP32. For\n  logical token j, physical block=block_table[b,j//3], slot=j%3; only j<sequence_lengths[b]\n  is read. Table entries after the required blocks are -1 padding. Q/K are already\n  RoPE-transformed; positions never index physical memory. Output FP32.\ntolerance_basis: Same stable decode-attention tolerance as gqa_attention_decode; shuffled\n  tables and unoccupied cache slots make indirect addressing observable.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-e64b4b1b",
+    "created": 1798167548,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n#include <math.h>\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *q = (const float *)inputs[0].data;\n    const float *k_cache = (const float *)inputs[1].data;\n    const float *v_cache = (const float *)inputs[2].data;\n    const int32_t *block_table = (const int32_t *)inputs[3].data;\n    const int32_t *sequence_lengths = (const int32_t *)inputs[4].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t batch = inputs[0].shape[0];\n    const uint64_t num_q_heads = inputs[0].shape[1];\n    const uint64_t head_dim = inputs[0].shape[3];\n    const uint64_t num_kv_heads = inputs[1].shape[1];\n    const uint64_t block_size = inputs[1].shape[2];\n    const uint64_t table_width = inputs[3].shape[1];\n    const uint64_t q_heads_per_kv = num_q_heads / num_kv_heads;\n    const float scale = 1.0f / sqrtf((float)head_dim);\n\n    for (uint64_t b = 0; b < batch; ++b) {\n        const int32_t signed_length = sequence_lengths[b];\n        const uint64_t length = signed_length > 0 ? (uint64_t)signed_length : 0;\n\n        for (uint64_t h = 0; h < num_q_heads; ++h) {\n            const uint64_t kv_h = h / q_heads_per_kv;\n            const uint64_t qo_offset = (b * num_q_heads + h) * head_dim;\n            const float *q_head = q + qo_offset;\n            float *out_head = out + qo_offset;\n\n            for (uint64_t d = 0; d < head_dim; ++d) {\n                out_head[d] = 0.0f;\n            }\n            if (length == 0) {\n                continue;\n            }\n\n            float max_score = -INFINITY;\n            for (uint64_t j = 0; j < length; ++j) {\n                const uint64_t logical_block = j / block_size;\n                const uint64_t slot = j % block_size;\n                const uint64_t physical_block = (uint64_t)block_table[\n                    b * table_width + logical_block];\n                const uint64_t cache_offset =\n                    ((physical_block * num_kv_heads + kv_h) * block_size + slot)\n                    * head_dim;\n                const float *k_token = k_cache + cache_offset;\n\n                float score = 0.0f;\n                for (uint64_t d = 0; d < head_dim; ++d) {\n                    score += q_head[d] * k_token[d];\n                }\n                score *= scale;\n                if (score > max_score) {\n                    max_score = score;\n                }\n            }\n\n            float denominator = 0.0f;\n            for (uint64_t j = 0; j < length; ++j) {\n                const uint64_t logical_block = j / block_size;\n                const uint64_t slot = j % block_size;\n                const uint64_t physical_block = (uint64_t)block_table[\n                    b * table_width + logical_block];\n                const uint64_t cache_offset =\n                    ((physical_block * num_kv_heads + kv_h) * block_size + slot)\n                    * head_dim;\n                const float *k_token = k_cache + cache_offset;\n                const float *v_token = v_cache + cache_offset;\n\n                float score = 0.0f;\n                for (uint64_t d = 0; d < head_dim; ++d) {\n                    score += q_head[d] * k_token[d];\n                }\n                score *= scale;\n\n                const float weight = expf(score - max_score);\n                denominator += weight;\n                for (uint64_t d = 0; d < head_dim; ++d) {\n                    out_head[d] += weight * v_token[d];\n                }\n            }\n\n            const float inverse_denominator = 1.0f / denominator;\n            for (uint64_t d = 0; d < head_dim; ++d) {\n                out_head[d] *= inverse_denominator;\n            }\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should reason implementation general shapes. Should understand GQA decode. q shape [B,Hq,1,D], k_cache [num_blocks,Hkv,block_size,D], v same. block_table [B,max_blocks], seq_lengths [B]. out same q. Should have attention per b,hq: kv head = hq / (Hq/Hkv) likely grouped contiguous. For j<seq len, physical block table[b,j/block_size], slot j%block_size. scores dot q,k * scale inverse sqrt D. Stable softmax FP32. Should have general runtime shapes, block size from k shape[2], D q shape[3], Hkv k shape[1]. Handle seq lengths perhaps zero? Valid shapes likely >0 but general. Should avoid hardcode. Use expf, sqrtf. Could allocate? Standard C allowed. I can do two-pass max and sum then output, no dynamic memory. For each b,h, first pass max scores, second sum and weighted V accumulation. Could combine output accum initialized zero, second pass score exp(score-max), accumulate out dims and denom, then divide. This is stable. FP32 arithmetic: C float operations may contract? RISC-V no issue. Use float. scale = 1.0f/sqrtf((float)D). q index contiguous. k index (((block*Hkv + kvh)*block_size + slot)*D + d). Output index ((b*Hq+h)*D+d) since query seq 1. General q shape perhaps q ndim 4 and q shape[2] could be 1 per contract; \"general path for other valid shapes\" likely B,H,1,D varying. Could support q_len? Single-query so 1. Use runtime shapes. sequence lengths int32. block table int32. unused -1 only after required. Should have no mutation. If seq len 0 output zeros to avoid max -inf etc. Could include math.h, stddef? Header stdint. Use uint64_t for dimensions and indices perhaps size_t. Data pointers. outputs[0]. Should consider strides contiguous.\n\nPotential issue GQA mapping: Hq=4 Hkv=2, hq//(Hq/Hkv) = 0,0,1,1. Standard. Could be hq % Hkv? GQA conventional repeat_interleave -> group. Yes.\n\nPrecision tolerance strict 1e-5, fine. Stable softmax. Could compute max then denom and weighted sum. expf. Ensure no fast math. Output zero initialization. If seq len > table capacity*block size? valid no. physical block -1 only padding not read. Could guard? Not needed, but robust. Avoid hardcoding public shapes. Use runtime.\n\nCould optimize RVV optional not needed. Honest scalar C acceptable. Return complete file. Include amebench_abi.h and math.h. Perhaps use uint64_t. q shape [B,H,1,D], out same. k_cache shape [NB,KVH,BS,D]. block table shape [B,max_num_blocks]. sequence lengths. Use int32_t*.\n\nImplementation:\n\nvoid amebench_kernel(...) {\n const float *q=(...);\n ...\n uint64_t B=inputs[0].shape[0], H=..., D=...;\n uint64_t Hkv=inputs[1].shape[1], bs=...;\n uint64_t max_blocks=inputs[3].shape[1];\n float scale=1.0f/sqrtf((float)D);\n uint64_t group=H/Hkv;\n for b...\n  int32_t len=seq[b]; if len<0 len=0? valid. uint64_t T=(uint64_t)len.\n  for h...\n    float *o=...\n    for d zero\n    if T==0 continue\n    kvh=h/group (if group nonzero)\n    float max_score=-INFINITY;\n    for j...\n      int32_t block=bt[b*max_blocks+j/bs];\n      ...\n      float score=0; for d score += q[d]*k[d]; score*=scale; max.\n    float denom=0;\n    for j...\n      recompute score\n      weight=expf(score-max_score)\n      denom += weight\n      for d out[d]+=weight*v[d]\n    inv=1/denom; out*=inv\n }\n}\n\nThis reads only j<T. Q/K FP32. Attention arithmetic FP32. C's expf float. Good.\n\nCould avoid -INFINITY include math defines. Use -INFINITY. If D zero invalid. No need.\n\nOne nuance: stable softmax reference may use max and exp, sum. Tolerance. Recompute dot same deterministic. Good.\n\nPotential alias outputs to inputs? I don't. No allocation.\n\nShould I use size_t? Include stdint via header. Index arithmetic uint64_t. Pointer indexing accepts. int32 block convert to uint64_t. Fine.\n\nCould cache q pointer. q offset ((b*H+h)*1*D). If q shape[2] not 1? Single query. Use q_stride? General valid shapes q third always 1. out same.\n\nPerhaps sequence length per request can exceed int32? no.\n\nNo prose. Respond code."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2038,
+      "prompt_tokens": 953,
+      "total_tokens": 2991,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1086
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 952
+      },
+      "cost": 0.051431,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.00047599999999999997,
+        "cache_write": 0.0,
+        "output": 0.050949999999999995
+      }
+    }
+  },
+  "elapsed_seconds": 10.369827916962095,
+  "finished_at": "2026-12-25T02:59:18.606972+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "paged_gqa_decode",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0514310",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.c",
+      "--task",
+      "paged_gqa_decode",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:59:18.608542+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.591839125030674,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 38832,\n  \"instret\": 38849,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.c\",\n  \"max_abs_error\": 1.1920928955078125e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.19209e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[2, 4, 1, 4]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"paged_gqa_decode\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 38832,
+    "instret": 38849,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.c",
+    "max_abs_error": 1.1920928955078125e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.19209e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[2, 4, 1, 4]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "paged_gqa_decode",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "paged_gqa_decode",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 953,
+    "completion_tokens": 2038,
+    "total_tokens": 2991,
+    "cached_prompt_tokens": 952,
+    "gateway_elapsed_seconds": 10.369827916962095,
+    "bench_elapsed_seconds": 0.591839125030674,
+    "estimated_cost_usd": 0.051431,
+    "gateway_reported_cost_usd": 0.051431,
+    "validated": true,
+    "cycles": 38832,
+    "instret": 38849,
+    "max_abs_error": 1.1920928955078125e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_2.log",
+    "repeat": 2
+  }
+}

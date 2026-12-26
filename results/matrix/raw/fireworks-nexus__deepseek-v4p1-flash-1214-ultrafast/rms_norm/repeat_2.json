@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:01:26.876656+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: rms_norm\nop: rms_norm\ndescription: Root-mean-square normalization over the last dimension\nparameters:\n  eps: 1.0e-06\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\n- name: weight\n  shape:\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-2eba7c63",
+    "created": 1798023687,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n_EPS = 1.0e-6\n\n\ndef kernel(*inputs):\n    x = np.asarray(inputs[0], dtype=np.float64)\n    weight = np.asarray(inputs[1], dtype=np.float64)\n\n    mean_square = np.mean(x * x, axis=-1, keepdims=True)\n    inv_rms = 1.0 / np.sqrt(mean_square + _EPS)\n    result = x * inv_rms * weight\n\n    return np.asarray(result, dtype=np.float32)",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly source file. Need implement rms_norm general. Need think contract. Inputs x, weight. Last dim normalization. eps 1e-6. Output shape same x, dtype float32. General path other valid shapes. Need not mutate/view. NumPy only. Need handle bfloat16? Inputs NumPy arrays float32 containers? Declared dtype float32. General maybe dtype? Contract says bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher accumulation and return declared dtype. Here declared float32. Implement robust.\n\nRMSNorm: out = x / sqrt(mean(x^2, axis=-1, keepdims=True) + eps) * weight. Weight shape last dim. Need output new array. Use float32 or higher. NumPy float32 accumulation? np.mean on float32 may accumulate float32? np.mean uses float32 accumulator for float32? It may use pairwise summation but dtype float32. Tolerance 1e-5 rtol 1e-6 atol. Fine. Could use float64 accumulation for accuracy then cast float32. But \"use float32 or higher-precision accumulation\" okay. Need avoid precision reduction. Use np.asarray? Inputs are arrays. Do not return view. Compute.\n\nPotential issue weight broadcasting: x shape (..., D), weight shape (D,). General valid shapes maybe x arbitrary leading dims, weight shape last dim. Use np.asarray(x, dtype=np.float64?) If x float32, converting to float64 and computing then cast. But output dtype declared float32. If x maybe bfloat16 stored float32. Fine. Need preserve output shape. Return np.asarray(result, dtype=np.float32). New array. If x scalar? Last dimension. General.\n\nNeed exactly one complete Python source file no prose/fence. Could include import numpy as np. Define kernel(*inputs). Validate? Not necessary but can. Need maybe handle weight shape. Use x = np.asarray(inputs[0]); weight = np.asarray(inputs[1]). Compute in float64? If x is float32, x64 = x.astype(np.float64, copy=False?) If copy=False and x float64? But output new. We can use np.asarray(x, dtype=np.float64) creates copy if float32. Then mean. But if x is float64, no copy; operations create new. Fine. Need not mutate. Use x64 = np.asarray(x, dtype=np.float64). weight64 = np.asarray(weight, dtype=np.float64). mean_sq = np.mean(x64 * x64, axis=-1, keepdims=True). inv_rms = 1.0 / np.sqrt(mean_sq + eps). out = x64 * inv_rms * weight64. Return out.astype(np.float32, copy=True?) astype returns new. If out already float32? out is float64, astype float32 new. Good.\n\nBut maybe eps parameter? Contract parameters eps 1e-6. kernel only inputs, no eps arg. Use constant 1e-6. Could define EPS = 1e-6.\n\nNeed consider if x shape (4,8), weight (8). Broadcasting works. General path for other valid shapes. If x has shape (..., D), weight shape (D,), x64 * inv_rms * weight64. If weight shape maybe (D,) only. Good.\n\nPotential issue \"Return one new NumPy-compatible array with declared output shape and dtype.\" np.ndarray float32. Good.\n\nCould use np.sqrt. Deterministic.\n\nNeed answer only code. Ensure no markdown."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 886,
+      "prompt_tokens": 413,
+      "total_tokens": 1299,
+      "completion_tokens_details": {
+        "reasoning_tokens": 768
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.001483875,
+      "cost_details": {
+        "uncached_input": 0.00015487499999999998,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0013289999999999999
+      }
+    }
+  },
+  "elapsed_seconds": 2.518855833011912,
+  "finished_at": "2026-12-23T11:01:29.395524+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0014838750",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/rms_norm/repeat_2.py",
+      "--task",
+      "rms_norm",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:01:29.397810+00:00",
+    "elapsed_seconds": 0.16432566699222662,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1501\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1502\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1503\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1504\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1501\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1502\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1503\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1504\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/rms_norm/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"rms_norm\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,23 @@
+name: fused_swiglu_mlp
+op: fused_swiglu_mlp
+description: Complete Qwen3-style SwiGLU MLP with gate/up projections, SiLU, multiplication, and down projection
+track: general
+inputs:
+  - {name: x, shape: [3, 6], dtype: bfloat16}
+  - {name: gate, shape: [6, 5], dtype: bfloat16}
+  - {name: up, shape: [6, 5], dtype: bfloat16}
+  - {name: down, shape: [5, 6], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [3, 6], dtype: float32}
+hidden_tests:
+  - {seed: 5101, distribution: normal, shapes: {x: [2, 9], gate: [9, 3], up: [9, 3], down: [3, 9]}}
+  - {seed: 5102, distribution: scale_3, shapes: {x: [5, 4], gate: [4, 8], up: [4, 8], down: [8, 4]}}
+  - {seed: 5103, distribution: scale_0_01, shapes: {x: [1, 2], gate: [2, 6], up: [2, 6], down: [6, 2]}}
+  - {seed: 5104, distribution: negative, shapes: {x: [4, 7], gate: [7, 4], up: [7, 4], down: [4, 7]}}
+precision_test: {seed: 9511, shapes: {x: [3, 8], gate: [8, 4], up: [8, 4], down: [4, 8]}}
+precision_lock: "BF16 storage is RNE-rounded FP32 containers; gate/up and down use FP32 accumulation, SiLU/mul retain FP32 intermediate values, output is FP32. The independent oracle evaluates in FP64 and rounds only the final output."
+real_model_workload: {model: Qwen3-8B, operation: complete_SwiGLU_MLP, full_model_shape: "x[128,4096], gate/up[4096,12288], down[12288,4096]", qemu_proxy_shape: "x[2,16], gate/up[16,12], down[12,16]", qemu_proxy_case: {seed: 15101, distribution: normal, shapes: {x: [2, 16], gate: [16, 12], up: [16, 12], down: [12, 16]}}, full_status: not_run_w10a, proxy_status: passed_w10b_qemu, source_refs: [qwen3_config, qwen3_modeling]}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Matches existing BF16 GEMM tasks; FP64 oracle bounds FP32 accumulation while allowing normal reduction-order differences."

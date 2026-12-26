@@ -1,0 +1,18 @@
+name: embedding_lookup
+op: embedding_lookup
+description: Gather BF16 embedding rows using in-bounds Int32 token indices
+inputs:
+  - {name: table, shape: [11, 8], dtype: bfloat16}
+  - {name: indices, shape: [4], dtype: int32}
+outputs:
+  - {name: out, shape: [4, 8], dtype: bfloat16}
+hidden_tests:
+  - {seed: 4201, distribution: normal, shapes: {table: [13, 12], indices: [3]}}
+  - {seed: 4202, distribution: scale_3, shapes: {table: [7, 4], indices: [5]}}
+  - {seed: 4203, distribution: scale_0_01, shapes: {table: [17, 16], indices: [2]}}
+  - {seed: 4204, distribution: negative, shapes: {table: [9, 6], indices: [6]}}
+precision_test: {seed: 9421, shapes: {table: [11, 8], indices: [3]}}
+real_model_workload: {model: Qwen3-8B, operation: token_embedding_lookup, shape: "table[151936,4096], indices[S], S=128 representative", dtype: bfloat16, source_ref: qwen3_config}
+tolerances:
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

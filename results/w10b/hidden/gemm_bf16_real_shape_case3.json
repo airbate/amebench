@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": 3,
+  "cycles": 49400,
+  "instret": 54319,
+  "iterations": 1,
+  "kernel": "/work/examples/riscv/gemm_bf16_real_shape_scalar.c",
+  "max_abs_error": 7.62939453125e-06,
+  "notes": "Output matched the CPU oracle on hidden case 3 (max_abs_error=7.62939e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[5, 4]",
+  "repeats": 1,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "gemm_bf16_real_shape",
+  "validated": true,
+  "workload": "hidden"
+}

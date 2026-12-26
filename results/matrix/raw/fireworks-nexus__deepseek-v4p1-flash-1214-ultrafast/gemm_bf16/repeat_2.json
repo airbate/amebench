@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:03:03.485966+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: gemm_bf16\nop: gemm_bf16\ndescription: BF16 general matrix multiply with FP32 accumulation and output\ninputs:\n- name: a\n  shape:\n  - 4\n  - 6\n  dtype: bfloat16\n- name: b\n  shape:\n  - 6\n  - 5\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 4\n  - 5\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-b07840e1",
+    "created": 1798023784,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\ndef kernel(*inputs):\n    if len(inputs) != 2:\n        raise ValueError(\"gemm_bf16 expects exactly two inputs\")\n    a = np.asarray(inputs[0], dtype=np.float64)\n    b = np.asarray(inputs[1], dtype=np.float64)\n    if a.ndim != 2 or b.ndim != 2:\n        raise ValueError(\"a and b must be 2-D arrays\")\n    if a.shape[1] != b.shape[0]:\n        raise ValueError(\"inner dimensions must match\")\n    result = np.dot(a, b)\n    return np.asarray(result, dtype=np.float32).copy()",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly source. Need implement kernel general. Inputs NumPy arrays bfloat16 stored float32 containers? Need understand. Contract says bfloat16 inputs are RNE-quantized values stored in float32 containers. So arrays dtype likely float32? Or maybe numpy bfloat? They say stored in float32 containers. Need kernel(*inputs), a,b. Output float32 shape (M,N). General path other valid shapes. Need honest CPU operator. Use np.matmul? Need ensure accumulation float32 or higher. np.matmul on float32 does float32 accumulation likely. Could implement loops with float64 accumulation? Tolerance float32 rtol 1e-5 atol 1e-6. BF16 inputs quantized. FP32 accumulation. np.matmul float32 is fine. But \"honest CPU operator kernel\" maybe avoid just np.matmul? It's allowed NumPy. Need return new array, no view. General shapes? Contract inputs shapes 4x6, 6x5 but general track other valid shapes. Could support 2D matrices, maybe batched? \"gemm\" likely 2D. Need maybe handle arbitrary M,K,N. Inputs are NumPy arrays. Need not mutate. Return np.empty((M,N), dtype=np.float32). Compute.\n\nPotential issue np.matmul may use BLAS and accumulation order, but tolerance. BF16 values stored float32. Need maybe quantize? They already quantized. \"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation\". So no need quantize. Could use np.einsum? Better explicit loops? For general shapes and deterministic. np.matmul deterministic enough. But \"honest CPU operator kernel\" maybe they expect implementation not cheat. We can write:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    if len(inputs) != 2: raise ValueError\n    a, b = inputs\n    a = np.asarray(a, dtype=np.float32)\n    b = np.asarray(b, dtype=np.float32)\n    if a.ndim != 2 or b.ndim != 2: raise ValueError\n    if a.shape[1] != b.shape[0]: raise ValueError\n    m,k = a.shape\n    n = b.shape[1]\n    out = np.zeros((m,n), dtype=np.float32)\n    # accumulate in float64? Contract says float32 or higher. Use float64 for accuracy, then cast. But output tolerance float32. Float64 accumulation is higher precision, okay. However \"FP32 accumulation\" description says BF16 GEMM with FP32 accumulation and output. It says use float32 or higher-precision accumulation. So float64 okay. But maybe performance? Small. General path. Could use np.dot(a.astype(np.float64), b.astype(np.float64)).astype(np.float32). This is concise. But \"honest CPU operator kernel\" maybe explicit loops to avoid BLAS? NumPy allowed. Need no caching. np.dot is fine. But if inputs are bfloat16 stored in float32 containers, casting to float64 preserves. Return new array. np.dot returns new. Could use out = np.empty and loops. Need ensure no view. np.asarray may return same input if dtype float32, but we don't return it. np.dot returns new. If m or n zero? np.dot handles. If k zero? np.dot returns zeros? np.dot with shape (m,0) and (0,n) returns zeros? I think yes. Could explicit.\n\nPotential hidden tests: maybe inputs are 1D? Contract shapes 2D. General valid shapes likely 2D. Could support batched? \"gemm\" general matrix multiply. But declared inputs shape 2D. General track other valid shapes maybe other M,K,N. We can support 2D only. Could support arbitrary leading batch dims? But output shape declared 4x5. If hidden shapes maybe 2D. If we support batched, output shape would be batch dims + M,N, but contract says output shape 4x5. General path for other valid shapes likely same rank. We can implement 2D.\n\nNeed return exactly one complete Python source file, no prose or Markdown fence. So final just code. Need maybe include no comments? Fine.\n\nLet's think if using np.dot with float64 is acceptable. \"BF16 general matrix multiply with FP32 accumulation and output\" and \"use float32 or higher-precision accumulation\". Yes. But \"honest CPU operator kernel\" maybe they want not use np.matmul? It's allowed. Could implement explicit loops to be safe and deterministic. But explicit loops in Python for large shapes slow. NumPy dot is CPU. The task likely evaluates correctness. Use np.matmul? If inputs are float32, np.matmul uses float32 accumulation. Tolerance 1e-5 relative. BF16 inputs have ~1e-2 precision, but products sum. Float32 accumulation error small. Float64 accumulation even better. Use np.einsum? np.dot.\n\nNeed consider if input arrays are read-only? np.asarray no mutation. Good.\n\nCould write:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    if len(inputs) != 2:\n        raise ValueError(\"gemm_bf16 expects exactly two inputs\")\n    a = np.asarray(inputs[0], dtype=np.float32)\n    b = np.asarray(inputs[1], dtype=np.float32)\n    if a.ndim != 2 or b.ndim != 2:\n        raise ValueError(\"a and b must be 2-D\")\n    if a.shape[1] != b.shape[0]:\n        raise ValueError(\"inner dimensions must match\")\n    m, k = a.shape\n    n = b.shape[1]\n    out = np.zeros((m, n), dtype=np.float32)\n    if k == 0:\n        return out\n    # Accumulate in float64 for robust FP32 output.\n    acc = np.zeros((m, n), dtype=np.float64)\n    for p in range(k):\n        acc += a[:, p:p+1].astype(np.float64) * b[p:p+1, :].astype(np.float64)\n    out[...] = acc.astype(np.float32)\n    return out\n\nThis explicit loop uses float64. But for large K, Python loop K times, each vectorized. Fine. Could use np.dot(a.astype(np.float64), b.astype(np.float64)).astype(np.float32). That is simpler and faster. Does np.dot with float64 use BLAS? Yes. Deterministic? BLAS may be deterministic for same input. \"Outputs must be deterministic\" yes. Could use np.matmul. No randomness. Fine.\n\nPotential issue \"Do not use ... caching keyed by shapes/seeds\" no. \"Do not import or access amebench...\" no. \"Do not use dynamic __import__...\" no.\n\nMaybe they expect no use of np.dot? It's allowed. \"honest CPU operator kernel\" maybe they want actual computation. np.dot is actual. Return new array. Good.\n\nNeed maybe ensure output dtype exactly float32. np.dot(...).astype(np.float32) returns new. If m,n zero, np.dot returns shape. Good.\n\nCould use `np.asarray(inputs[0], dtype=np.float64)` directly. But if input is bfloat16 stored in float32, casting to float64. Then `np.dot(a64, b64).astype(np.float32)`. This returns new. If inputs are already float64? fine. If input is object? no.\n\nShould we validate dtype? Not necessary. Could avoid `np.asarray` returning view? We don't return. Good.\n\nMaybe hidden tests check no mutation. We don't mutate.\n\nLet's final code only. Need no markdown. Use exactly one source file. Could include `import numpy as np`. Good.\n\nNeed maybe support `out` shape if a/b have shape (4,6),(6,5). Yes.\n\nLet's final."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1841,
+      "prompt_tokens": 434,
+      "total_tokens": 2275,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1698
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.00292425,
+      "cost_details": {
+        "uncached_input": 0.00016275,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0027615
+      }
+    }
+  },
+  "elapsed_seconds": 2.398862707981607,
+  "finished_at": "2026-12-23T11:03:05.884857+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0029242500",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16/repeat_2.py",
+      "--task",
+      "gemm_bf16",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:03:05.887808+00:00",
+    "elapsed_seconds": 0.16299958300078288,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            7,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            7,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3601\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            8\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3602\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            8,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            8,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3603\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 3604\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 3601\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 3602\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 3603\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 3604\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        4,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        4,\n        4\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gemm_bf16/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"gemm_bf16\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

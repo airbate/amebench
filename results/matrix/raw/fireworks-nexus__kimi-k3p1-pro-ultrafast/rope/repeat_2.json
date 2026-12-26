@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:58:23.760726+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: rope\nop: rope\ndescription: Rotate-half rotary position embedding with explicit cosine and sine tables\ninputs:\n- name: x\n  shape:\n  - 2\n  - 4\n  - 3\n  - 8\n  dtype: float32\n- name: cos\n  shape:\n  - 4\n  - 4\n  dtype: float32\n- name: sin\n  shape:\n  - 4\n  - 4\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 2\n  - 4\n  - 3\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-b888fa6e",
+    "created": 1798023504,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    x, cos, sin = (np.asarray(value, dtype=np.float32) for value in inputs)\n\n    if x.ndim < 2 or x.shape[-1] % 2 != 0:\n        raise ValueError(\"x must have an even final feature dimension\")\n\n    half = x.shape[-1] // 2\n    if cos.shape != sin.shape or cos.ndim != 2 or cos.shape != (x.shape[1] if x.ndim > 2 else x.shape[0], half):\n        raise ValueError(\"cos and sin must have shape (sequence_length, feature_dim / 2)\")\n\n    table_shape = [1] * x.ndim\n    table_shape[1 if x.ndim > 2 else 0] = cos.shape[0]\n    table_shape[-1] = half\n    cos = cos.reshape(table_shape)\n    sin = sin.reshape(table_shape)\n\n    first = x[..., :half]\n    second = x[..., half:]\n\n    out = np.empty(x.shape, dtype=np.float32)\n    out[..., :half] = first * cos - second * sin\n    out[..., half:] = second * cos + first * sin\n    return out",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete Python source file no prose markdown. Should implement rope rotate-half explicit cos sin tables. Should reason shapes general. x [2,4,3,8], cos/sin [4,4]. Likely x batch, seq, heads? x shape B,S,H,D = 2,4,3,8. cos sin S,D/2 =4,4. Rotate half: split x last dim into halves x1 x2, out first = x1*cos - x2*sin, second = x2*cos + x1*sin. Broadcast cos [S,D/2] to [1,S,1,D/2]. General path other valid shapes. Should infer possible layouts? Contract only shapes. General valid shapes likely x (..., seq, ..., dim) and cos (seq, dim/2), broadcasting. Should implement robustly. Could use np.asarray, dtype. Should output float32. Inputs NumPy arrays YAML order. No mutation. Use np operations. Should have accumulation float32 or higher. Multiplication float32 fine. Could cast to float32. bfloat16 note irrelevant. Should have general path for other valid shapes. Could support x ndim >=2, cos/sin same shape, last dimension half x last, sequence dimension aligning x axis -3? Given x ndim4 B,S,H,D, cos S,half. cos reshape (1,S,1,half). General x could [S,H,D]? Then cos reshape (S,1,half), or x [B,S,D]? Then cos (1,S,half) if x ndim3 ambiguous B,S,D vs S,H,D. Typical RoPE x shape (batch, seq, heads, dim), likely general path means arbitrary values and dimensions same rank. Could simply broadcast cos to x[:-1] by reshape [1]*(x.ndim-2)+[cos.shape[0]]? I'll derive: x ndim4, cos ndim2. Want cos shape (1,4,1,4). General formula cos shape (1,)*(x.ndim-cos.ndim-1?) x.ndim4 -> one leading 1 then cos.shape[0], then x.ndim-cos.ndim? Should insert singleton between seq and half for head dims: target (1,S,1,half). Number head axes = x.ndim - 3 (for B,S,...,D) =1. So cos reshape (1,S)+(1,)*head_axes+(half,). For x ndim3 B,S,D head_axes=0 -> (1,S,half). Good. For x ndim2 S,D? head_axes=-1 invalid. Could support x (S,D) cos (S,half) directly. General typical x shape (..., seq, ..., dim) with batch leading. Could implement based on x.ndim:\n- if x.ndim == 2: shape cos.shape (S,half)\n- else: batch? cos reshape (1,)*(x.ndim-3?)? General formula (1, S) + (1,)*(x.ndim-3)+(half,) for ndim>=3. For ndim3 -> (1,S,half), ndim4 -> (1,S,1,half), ndim5 -> (1,S,1,1,half). This assumes exactly one batch axis and remaining middle axes heads. Could be x shape (B,...,S,D) different. But public task likely only fixed rank general dimensions. Simplicity best.\n\nCould avoid manual broadcast by split and use cos[:,None?]. x1 shape (2,4,3,4), cos (4,4). cos[None,:,None,:]. Good.\n\nReturn np.concatenate? out = np.empty_like(x, dtype=np.float32); assign slices. This is new. Use x = np.asarray(inputs[0], dtype=np.float32) etc. If input float64? declared float32 but general valid dtype maybe bfloat stored float32. Output declared dtype float32. Calculations float32. np.cos? no.\n\nPotential rotate-half definition could be interleaved? \"Rotate-half rotary position embedding with explicit cosine and sine tables\" definitely half split. out = x * cos_full + rotate_half(x)*sin_full where rotate_half = [-x2,x1]. cos table half duplicated? cos shape 4,4 and D8, so yes.\n\nShould have no hardcode public shapes. Validate? Could include general checks but unnecessary. Honest kernel. Could use broadcasting generic by aligning cos seq axis with x axis 1 if x ndim>2. I can write helper _table_for. Should have exactly source file. Could simply:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    x, cos, sin = (np.asarray(a, dtype=np.float32) for a in inputs)\n    half = x.shape[-1]//2\n    x1,x2 = x[...,:half],x[...,half:]\n    shape = [1]*x.ndim\n    shape[1 if x.ndim > 2 else 0] = cos.shape[0]\n    shape[-1] = half\n    cos = cos.reshape(shape)\n    sin = sin.reshape(shape)\n    out = np.empty(x.shape,dtype=np.float32)\n    out[...,:half] = x1*cos - x2*sin\n    out[...,half:] = x2*cos + x1*sin\n    return out\n\nFor x ndim4 shape [1,4,1,4]. For x ndim3 [1,4,4] good. For x ndim2 [4,4]. For x ndim1 invalid. For x ndim5 [1,4,1,1,4]. Good. If x has zero? valid dims nonzero. Odd D? rotate half requires even. Could raise ValueError. General path other valid shapes. Should I use higher precision accumulation? float32 operations fine tolerance. Could use np.multiply etc. Output new. No mutation. Deterministic.\n\nPotential x layout could be B,H,S,D rather than B,S,H,D? Public x [2,4,3,8], cos [4,4]. Both seq=4 and heads=3, so seq axis 1. Yes B,S,H,D. Good.\n\nCould use np.broadcast_to? reshape enough.\n\nOne nuance: if x dtype float32 and operations produce float32. Fine. If x input non-contiguous, slicing works. out C contiguous.\n\nNo need validation. Return exactly code."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1605,
+      "prompt_tokens": 493,
+      "total_tokens": 2098,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1337
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 492
+      },
+      "cost": 0.040376,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.00024599999999999996,
+        "cache_write": 0.0,
+        "output": 0.040125
+      }
+    }
+  },
+  "elapsed_seconds": 4.362346999987494,
+  "finished_at": "2026-12-23T10:58:28.123134+00:00",
+  "run_label": "full_repeat_2",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0403760",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/rope/repeat_2.py",
+      "--task",
+      "rope",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:58:28.126637+00:00",
+    "elapsed_seconds": 0.1589834170008544,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            5,\n            2,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            5,\n            2,\n            4\n          ],\n          \"max_abs_error\": 2.384185791015625e-07,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1601\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            3,\n            1,\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            3,\n            1,\n            12\n          ],\n          \"max_abs_error\": 4.76837158203125e-07,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1602\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            7,\n            2,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            7,\n            2,\n            6\n          ],\n          \"max_abs_error\": 1.862645149230957e-09,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1603\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            2,\n            2,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            2,\n            2,\n            8\n          ],\n          \"max_abs_error\": 1.1920928955078125e-07,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1604\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1601\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1602\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1603\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1604\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        1,\n        4,\n        2,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        1,\n        4,\n        2,\n        8\n      ],\n      \"max_abs_error\": 5.960464477539063e-08,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/rope/repeat_2.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"rope\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

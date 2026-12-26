@@ -1,0 +1,81 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/minimax-m4",
+  "started_at": "2026-12-23T12:04:39.942349+00:00",
+  "request": {
+    "model": "fireworks-nexus/minimax-m4",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: top_k\nop: top_k\ndescription: Largest k values in descending order over the last dimension\nparameters:\n  k: 3\ninputs:\n- name: x\n  shape:\n  - 4\n  - 8\n  dtype: float32\noutputs:\n- name: values\n  shape:\n  - 4\n  - 3\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 32768,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-b9eff4db",
+    "created": 1798027483,
+    "model": "fireworks-nexus/minimax-m4",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n_TOP_K = 3\n\n\ndef kernel(*inputs):\n    if len(inputs) != 1:\n        raise ValueError(\"top_k expects exactly one input\")\n\n    x = np.asarray(inputs[0], dtype=np.float32)\n    if x.ndim < 1:\n        raise ValueError(\"top_k requires an input with at least one dimension\")\n\n    width = x.shape[-1]\n    if width < _TOP_K:\n        raise ValueError(\"the last dimension must contain at least k elements\")\n\n    partitioned = np.partition(x, width - _TOP_K, axis=-1)\n    candidates = partitioned[..., -_TOP_K:]\n    ordered = np.sort(candidates, axis=-1)[..., ::-1]\n    return np.array(ordered, dtype=np.float32, order=\"C\", copy=True)",
+          "role": "assistant",
+          "reasoning_content": "We need produce exactly one complete Python source file, no prose/fence. Need implement honest CPU operator top_k largest k descending over last dim. Need general path. Inputs NumPy arrays YAML order. k parameter fixed 3 in contract, but kernel signature kernel(*inputs), likely only x. Need perhaps infer k? Output declared shape (...,3). How know k generally? Contract parameter k=3. Could define K=3. General track other valid shapes likely rows/cols vary, maybe k remains parameter? They say implement general path for other valid shapes, don't hard-code public shapes. We can set k=3 as task parameter. Need return float32. Need handle arbitrary ndim? Last dimension. Largest k values descending. Ties deterministic. NumPy. Could use np.partition then sort. Need ensure descending and tie behavior irrelevant values only. For float32 including NaN? Top-k semantics perhaps oracle likely torch.topk? Need understand amebench. Public task. Need honest CPU kernel. Could implement robust. Inputs float32. bfloat16 note. Return new array. Need no mutation. Could use np.partition. For each row. General path. k=3. Need perhaps support k parameter somehow? kernel(*inputs) only x. Maybe optional k? Contract says parameters k:3, but inputs only x. Usually kernel receives inputs only, parameters embedded. Define _K = 3. General shapes means last dim >=3. Could perhaps support optional second scalar? But inputs YAML only x, so no. Could define kernel(x, k=3), but harness calls one input. That's okay, but parameter isn't passed. Yet \"Define kernel(*inputs). Inputs are NumPy arrays in YAML order above.\" Better `def kernel(*inputs): x = inputs[0]`. Validate. Return.\n\nPotential issue top-k descending with NaNs. np.partition ordering places NaNs at end in ascending, so selecting last k would include NaNs, while torch.topk behavior? PyTorch topk sorts NaN as largest. Likely yes. But task likely random normal. Need straightforward.\n\nCould use `np.partition(x, n-k, axis=-1)[..., -k:]`, then `np.sort(..., axis=-1)[..., ::-1]`. This returns copy. For float32. If n == k, partition index 0. If k <= 0? Valid likely positive. General. Need output dtype float32. If input maybe float32. Contract says dtype. Could cast to float32? bfloat16 stored float32. \"use float32 or higher-precision accumulation and return declared dtype.\" Top-k no accumulation. `np.asarray(x, dtype=np.float32)` may copy or view; partition doesn't mutate. If already float32, no copy but output new. If float64 input perhaps contract says float32. Return float32. Could use `np.partition` on float32. Need ensure no input mutation. np.partition returns copy. Then sort returns another. Fine.\n\nBut \"honest CPU operator kernel\" perhaps expected no NumPy top-k? NumPy allowed. General. Maybe they assess performance. Tiny shape. Could implement optimized. Need exactly source. Could include docstring. No imports forbidden. `import numpy as np`.\n\nTie semantics: Largest values descending. `np.partition` and sort. For equal values no issue. Signed zeros? Descending sort places +0 before -0, likely okay. NaN? np.sort ascending puts NaN last, reverse puts NaN first. Partition last k includes NaNs. This matches NaN considered greatest by NumPy, likely torch. But if NaNs and k, yes. However `np.partition` behavior with NaNs: partition's ordering considers NaN greater. Last k. Then sort. Good.\n\nCould avoid hardcoding public shape. K constant. Maybe parameter can be read from optional? No. Could define `K = 3`. Is that \"hard-code parameter\" okay? Contract parameter is 3. Yes.\n\nPotential hidden tests may call kernel with x and perhaps expect k=3. likely.\n\nCould implement manually to be \"operator kernel\" and avoid partition weirdness. But NumPy is acceptable. Need maybe support 1D input output shape (3,), arbitrary leading dims. `np.partition` works. Empty leading dimensions? If shape (0,8), output (0,3), works. Last dim 0 invalid k. Raise. If n < k, invalid. General valid shapes. If x non-contiguous, partition handles. If input dtype float32. Return contiguous? np.partition likely C contiguous. Fine.\n\nCould use `np.take_along_axis`? no.\n\nOne concern: `np.partition(a, n-k, axis=-1)` with `n-k`; then tail. If NaNs, yes. Sorting tail descending. `np.sort(tail, axis=-1)[..., ::-1]` gives negative-stride view. Requirement \"Return one new NumPy-compatible array\", a view of newly created array is okay? It says do not mutate or return an input or a view of an input. Negative-stride view of a new array is not view of input, but perhaps output should be normal. Better `np.ascontiguousarray` or `.copy()`. `np.sort(...)[..., ::-1]` is view of temporary, but not input. Yet return one new array. Could use `np.flip(np.sort(...), axis=-1)` also view. To ensure own contiguous output, `np.ascontiguousarray(...)`; this may return same if already contiguous, but reversed isn't. Or sort with `np.sort(tail, axis=-1)[:, :, ::-1].copy()`. For arbitrary dims, `[..., ::-1]`. `.copy()`.\n\nCould directly use `np.partition` then `np.sort` and reverse. Output dtype float32. If x float16? cast. If object? no.\n\nMaybe bfloat16 values stored float32, no issue.\n\nCould write:\n```\nimport numpy as np\n\n_TOP_K = 3\n\ndef kernel(*inputs):\n    if len(inputs) != 1: raise ValueError\n    x = np.asarray(inputs[0], dtype=np.float32)\n    if x.ndim < 1: ...\n    n = x.shape[-1]\n    if n < _TOP_K: ...\n    if _TOP_K == 0: return np.empty(...)\n    part = np.partition(x, n-_TOP_K, axis=-1)\n    top = part[..., -_TOP_K:]\n    out = np.sort(top, axis=-1)[..., ::-1]\n    return np.array(out, dtype=np.float32, order=\"C\", copy=True)\n```\n`np.asarray` could return input, but no mutation. `np.partition` copy. `np.array(... copy=True)`. Good.\n\nDoes np.partition guarantee selected tail contains top k but not sorted. yes. For NaNs. For complex? cast fails, not valid.\n\nCould perhaps use stable sorting to ensure deterministic tie ordering, but values only. If NaNs payload? no. `np.sort` deterministic. Signed zeros ordering deterministic. Input-dependent.\n\nWould a full sort be simpler: `np.sort(x, axis=-1)[..., -3:][..., ::-1]`. For tiny n. General performance O(n log n), partition O(n + k log k). Better partition.\n\nPotential issue top-k with `-0.0` and `+0.0`: np.partition ordering may not consistently put +0 above -0? NumPy sort ordering likely +0 and -0 compare equal, stable? `np.sort` may preserve input order. Descending reverse then reverses tie order. But values numerically equal under tolerance. No concern. If bit exact expected maybe topk tie behavior unspecified. Values only.\n\nCould manually use `np.argsort` stable? Not needed.\n\n\"honest CPU operator kernel\" maybe benchmark expects implementation not calling high-level operator? NumPy partition is a general primitive, likely okay. They explicitly allow NumPy. Could implement row-wise selection in Python but slower. NumPy is ideal.\n\nNeed return exactly source, no markdown. Include only code. Is a docstring prose? Submission says source file, no prose likely docstring okay but unnecessary. Keep concise.\n\nLet's consider whether parameter k might be passed as keyword? They say `kernel(*inputs)`, parameters separate. Usually benchmark's generated task has parameters but harness likely calls `kernel(*inputs)` only. k fixed. We can maybe make function accept optional `k` while still one input:\n```\ndef kernel(*inputs):\n  x = inputs[0]\n```\nNo parameter. If hidden shapes have different k? \"general track: implement a general path for other valid shapes\" not parameters. k remains 3. Good.\n\nCould infer k from expected? no.\n\nMaybe they expect output shape [4,3], and hidden tests vary batch and n. Constant 3.\n\nShould we support x with ndim=0? invalid. Raise.\n\nPotential issue `np.partition` on float32 with `n-k` and NaN. Fine.\n\nOne subtlety: If x has inf, fine.\n\nOne subtlety: `np.partition` may use introselect and output order among equal values. Sorting tail. Fine.\n\nOne subtlety: if x is a subclass or read-only, np.partition copy. Fine.\n\nOne subtlety: if x is float32 but non-native endian, `np.asarray(dtype=np.float32)` converts to native. Fine.\n\nNo caching.\n\nLet's formulate final exactly."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2149,
+      "prompt_tokens": 496,
+      "total_tokens": 2645,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1975
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 384
+      }
+    }
+  },
+  "elapsed_seconds": 19.24016083299648,
+  "finished_at": "2026-12-23T12:04:59.182587+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "8E-7",
+    "completion": "0.0000031",
+    "input_cache_read": "5E-8"
+  },
+  "estimated_cost_usd": "0.00677070",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/minimax-m4",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__minimax-m4/top_k/repeat_3.py",
+      "--task",
+      "top_k",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/minimax-m4",
+      "--json"
+    ],
+    "started_at": "2026-12-23T12:04:59.183187+00:00",
+    "elapsed_seconds": 0.17780958299408667,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2001\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2002\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2003\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            3\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            6,\n            3\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2004\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 2001\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 2002\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 2003\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 2004\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        3\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        3,\n        3\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__minimax-m4/top_k/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/minimax-m4\"\n  },\n  \"task\": \"top_k\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

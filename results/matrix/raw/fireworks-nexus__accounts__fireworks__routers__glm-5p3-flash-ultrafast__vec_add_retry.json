@@ -1,0 +1,80 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "started_at": "2026-12-23T10:54:01.983339+00:00",
+  "request": {
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: vec_add\nop: vec_add\ndescription: Elementwise addition of two equal-shaped vectors\ninputs:\n- name: a\n  shape:\n  - 16\n  dtype: float32\n- name: b\n  shape:\n  - 16\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 16\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-be0678c5",
+    "created": 1798023242,
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "```python\nimport numpy as np\n\n\ndef kernel(*inputs):\n    \"\"\"Elementwise addition: out = a + b.\n\n    General path:\n      - Accepts any two NumPy-compatible arrays (public case: two float32\n        vectors of length 16).\n      - Broadcasts the inputs against each other, so equal-shaped vectors\n        (and other broadcastable valid shapes) are handled.\n      - Accumulates in float64 (higher precision than the declared float32\n        output) before casting down, which comfortably satisfies the stated\n        rtol/atol tolerances.\n      - Returns a brand-new float32 array; inputs are never mutated and the\n        result never aliases an input.\n\n    bfloat16 inputs, when presented as RNE-quantized values in float32\n    containers, are summed in float64 and rounded once to float32 on return.\n    \"\"\"\n    if len(inputs) != 2:\n        raise ValueError(\n            \"vec_add expects exactly 2 inputs (a, b), got %d\" % len(inputs)\n        )\n\n    a = np.asarray(inputs[0])\n    b = np.asarray(inputs[1])\n\n    # Higher-precision accumulation: promote to float64, add, then round once\n    # to the declared float32 output dtype.\n    a64 = a.astype(np.float64, copy=False)\n    b64 = b.astype(np.float64, copy=False)\n\n    acc = np.add(a64, b64)  # new array; broadcasted shape of a and b\n\n    out = np.ascontiguousarray(acc, dtype=np.float32)\n    return out\n```",
+          "role": "assistant",
+          "reasoning_content": "The task is simple: write a kernel function for elementwise addition of two vectors. The contract says:\n\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in YAML order (a, b).\n- Return one new NumPy-compatible array with declared output shape and dtype (float32, shape [16] for public, but general path for other shapes).\n- Don't mutate inputs, don't return views.\n- Use float32 or higher precision accumulation.\n- Only NumPy and stdlib.\n\nSo the honest implementation:\n\n```python\nimport numpy as np\n\ndef kernel(*inputs):\n    a, b = inputs\n    a = np.asarray(a)\n    b = np.asarray(b)\n    out = np.add(a, b, dtype=np.float32)  # hmm, need to be careful with dtype promotion\n    return out\n```\n\nWait, need to think about dtype. Inputs are float32 per the contract, but general track says handle other valid shapes. Dtype is declared float32 for output. bfloat16 inputs are RNE-quantized values stored in float32 containers — so inputs come as float32 arrays. So we just add in float32 (or higher precision) and return float32.\n\nTo be safe with precision, we could accumulate in float64 and then cast to float32. That's \"float32 or higher-precision accumulation\". Adding two float32 numbers in float64 then rounding to float32 gives correctly rounded result, which is at least as accurate as float32 addition (float32 addition is already correctly rounded per IEEE, so it's the same). Either is fine.\n\nGeneral path: handle broadcasting? The description says equal-shaped vectors. But general track: implement general path for other valid shapes. So use np.add with broadcasting, which handles equal shapes and broadcastable shapes.\n\nEnsure output is a new array, not a view: np.add returns a new array. Also ensure dtype float32: use np.add(a, b, dtype=np.float32)? Actually if inputs are float32, result is float32. If inputs were something else (e.g., float64?), the declared output dtype is float32, so cast. But careful: casting to float32 might lose precision relative to tolerance? The tolerance is rtol 1e-5, atol 1e-6, which is float32-level tolerance. The declared output dtype is float32, so returning float32 is correct.\n\nHmm, but what if inputs are float64 in hidden tests? The contract says inputs are float32 per YAML. General track refers to shapes mainly. I'll compute in a way that: convert inputs to float32? Actually better: compute sum in float64 for accuracy, then cast to float32. But if inputs are float64 with values beyond float32 range... edge case, not important. Let me just do:\n\n```python\nimport numpy as np\n\ndef kernel(*inputs):\n    if len(inputs) != 2:\n        raise ValueError(\"vec_add expects exactly two inputs: a, b\")\n    a, b = inputs\n    a = np.asarray(a)\n    b = np.asarray(b)\n    # Accumulate in float64 for precision, then cast to declared float32 output.\n    out = np.add(a, b, dtype=np.float64) if a.dtype != np.float64 and b.dtype != np.float64 else np.add(a, b)\n    ...\n```\n\nHmm, np.add with dtype=np.float64 will upcast. Actually simpler:\n\n```python\nout = (a.astype(np.float64, copy=False) + b.astype(np.float64, copy=False))\nreturn out.astype(np.float32, copy=False)\n```\n\nWait, astype with copy=False returns the same array if dtype matches — that's fine since we then add creating a new array. But the final astype(np.float32) — if out is float64, astype creates a new array. Good. But if somehow out were already float32 (can't be since we upcast to float64), copy=False could return a view — not an issue here.\n\nActually, is float64 accumulation then rounding to float32 different from direct float32 addition? For a+b where a,b are float32: float64 sum is exact (since float32+float32 fits in float64 exactly — actually the sum of two float32 values is exactly representable in float64? A float32 has 24-bit significand; sum of two floats with exponents differing by up to... the sum needs at most 24 + (exponent difference) bits. If exponent difference is large, e.g., a=2^100, b=2^-100, the exact sum needs ~200 bits, not representable in float64. But float64 addition rounds to 53 bits, then rounding to float32... double rounding could differ from single rounding in rare cases. But tolerance is 1e-5 rtol, so a 1-ulp difference is fine. Not a concern.\n\nAlternatively just do np.add(a, b) which for float32 inputs gives correctly-rounded float32 result. That's simplest and honest. But to be robust to inputs being e.g. bfloat16-in-float32 (still float32 dtype), same thing.\n\nWhat about integer inputs? Declared dtype is float32 output. If inputs were ints, np.add gives ints; we should cast to float32. Using dtype=np.float32 in np.add handles that: np.add(a, b, dtype=np.float32). Hmm, but for float64 inputs, computing directly in float32 would lose precision vs computing in float64 then casting. The tolerance suggests float32-level checking. I'll compute in float64 then cast — that's \"higher-precision accumulation\" as suggested.\n\nAlso handle shape: output shape should match broadcast of a and b. For equal shapes it's the same shape. np.add handles broadcasting naturally.\n\nEdge: ensure C-contiguous? Not required. Ensure new array: yes.\n\nAlso should not mutate inputs: we don't.\n\nDeterministic: yes.\n\nLet me also guard against inputs being lists (NumPy-compatible arrays given, but asarray is safe).\n\nFinal code:\n\n```python\nimport numpy as np\n\n\ndef kernel(*inputs):\n    \"\"\"Elementwise addition: out = a + b.\n\n    Computes in float64 for high-precision accumulation and returns a new\n    float32 array with the broadcasted shape of the inputs.\n    \"\"\"\n    if len(inputs) != 2:\n        raise ValueError(\"vec_add expects exactly 2 inputs (a, b), got %d\" % len(inputs))\n\n    a = np.asarray(inputs[0])\n    b = np.asarray(inputs[1])\n\n    # Accumulate in a higher-precision dtype (float64) before casting down to\n    # the declared float32 output dtype.\n    acc = np.add(a.astype(np.float64, copy=False), b.astype(np.float64, copy=False))\n\n    out = np.ascontiguousarray(acc, dtype=np.float32)\n    return out\n```\n\nWait — np.ascontiguousarray(acc, dtype=np.float32): if acc is float64, this creates a new float32 array. Good. It also ensures contiguity. But does ascontiguousarray guarantee a new array not aliasing acc? acc is a fresh array from np.add anyway, and dtype conversion creates a new array. Fine.\n\nHmm, one subtlety: a.astype(np.float64, copy=False) — if a is already float64, returns a itself (no copy), but we don't mutate it, np.add creates new. Fine.\n\nShould I handle non-numeric inputs? Not needed.\n\nAlso, should the output shape be exactly [16] for the public case? Yes, since a and b are [16], broadcast gives [16].\n\nOne more consideration: \"Return one new NumPy-compatible array with the declared output shape and dtype.\" — float32. Done.\n\nShould I avoid the ValueError for wrong number of inputs? It's fine; contract says inputs in YAML order, so exactly 2. Keeping the check is honest and safe. Actually, maybe just unpack a, b = inputs — that raises naturally if not 2. I'll keep explicit check or simple unpack. Simple unpack is cleaner:\n\n```python\na, b = inputs\n```\n\nBut if there are extra inputs it raises. Fine.\n\nLet me write the final file with a docstring. No markdown fence, just the source."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2079,
+      "prompt_tokens": 355,
+      "total_tokens": 2434,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1744
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  },
+  "elapsed_seconds": 9.833015167008853,
+  "finished_at": "2026-12-23T10:54:11.816486+00:00",
+  "run_label": "retry",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.00000125",
+    "input_cache_read": "7.5E-8"
+  },
+  "estimated_cost_usd": "0.002731875",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast__vec_add_retry.py",
+      "--task",
+      "vec_add",
+      "--agent",
+      "eval_matrix_retry",
+      "--model",
+      "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:54:11.819838+00:00",
+    "elapsed_seconds": 0.16227466697455384,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            31\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            31\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2101\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            7\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            7\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2102\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            64\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            64\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2103\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            12\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 2104\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 2101\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 2102\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 2103\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 2104\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        16\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        16\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w7/results/matrix/submissions/fireworks-nexus__accounts__fireworks__routers__glm-5p3-flash-ultrafast__vec_add_retry.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_retry\",\n    \"model\": \"fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast\"\n  },\n  \"task\": \"vec_add\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

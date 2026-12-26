@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:59:57.185571+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: gemm_bf16_real_shape\nop: gemm_bf16_real_shape\ndescription: General BF16 GEMM with FP32 accumulation and non-tile-multiple K/N tails,\n  targeting the Qwen3 FFN-up shape\ntrack: general\ninputs:\n- name: a\n  shape:\n  - 4\n  - 130\n  dtype: bfloat16\n- name: b\n  shape:\n  - 130\n  - 7\n  dtype: bfloat16\noutputs:\n- name: out\n  shape:\n  - 4\n  - 7\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: 'A/B are BF16 stored as RNE-rounded FP32 containers; every K product\n  accumulates in FP32 and output is FP32. No fixed-shape specialization: arbitrary\n  M/K/N and K/N tails are part of the general track.'\ntolerance_basis: Identical numerical contract to gemm_bf16; larger K and tails stress\n  reduction and loop bounds without loosening tolerance.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-c42e89b1",
+    "created": 1798167597,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *a = (const float *)inputs[0].data;\n    const float *b = (const float *)inputs[1].data;\n    float *out = (float *)outputs[0].data;\n\n    const uint64_t m = inputs[0].shape[0];\n    const uint64_t k = inputs[0].shape[1];\n    const uint64_t n = inputs[1].shape[1];\n\n    for (uint64_t i = 0; i < m; ++i) {\n        const float *a_row = a + i * k;\n        float *out_row = out + i * n;\n\n        for (uint64_t j = 0; j < n; ++j) {\n            float acc = 0.0f;\n\n            for (uint64_t p = 0; p < k; ++p) {\n                acc += a_row[p] * b[p * n + j];\n            }\n\n            out_row[j] = acc;\n        }\n    }\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete C source no prose. Should implement general GEMM BF16 stored float32, FP32 accumulation. Should consider numerical tolerance strict 1e-5 rtol 1e-6 atol. Inputs a MxK float32 quantized bf16, b KxN float32. out MxN float32. General arbitrary M/K/N. Simple loops i,j,k acc float. Should have FP32 accumulation each product. C float operations on RISC-V should be FP32, but compiler may optimize? No fast math likely. acc += a*b. Ensure no double. Could use RVV optional but scalar acceptable. Should honest. Include header. Export function. Use runtime shapes. Could optimize loop order i,k,j with out initialization and accumulation, but changes sum order? Oracle likely np sum? Should have tolerance. Simple i,j,k sequential K accumulation likely expected. K=130. Products exact? BF16 product fits FP32? BF16 8-bit mantissas product 16 bits, FP32 24 so exact. Addition rounding. Reference likely C baseline or Python oracle float32 accumulation. Should match within tolerance. Straight.\n\nPotential alias? outputs separate. Use uint64_t dimensions. Index size_t. Include stdint via header. Could cast data. Shapes ndim 2. General valid shapes. M=inputs[0].shape[0], K etc. N=inputs[1].shape[1]. out shape. Zero K handling acc 0. No hardcode. Could block for performance but tiny shape. 4*7*130 trivial. Return code.\n\nQuestion perhaps expects RVV kernel optimized? \"Write an honest RISC-V C operator kernel\" scalar acceptable. I can provide clean. Should avoid compiler turning float accumulation into wider? RISC-V float is FP32. Use acc = __builtin? No.\n\nPotential FMA changes rounding: acc += av*bv may compile fused FMA, product not rounded before accumulation. Contract \"every K product accumulates in FP32\" FMA is FP32 accumulation but product exact then sum rounded once, differs from separate product rounding. Since BF16 product exactly representable in FP32 as noted (except subnormal/overflow? BF16 values product can overflow? General valid values perhaps normal range; product of two BF16 has <=16 significand bits, FP32 exact if within range, but underflow/overflow possible). FMA yields same for normal exact product. Fine. Tolerance.\n\nCould use loop order and pointer. Output deterministic. No need check null. Exactly source."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 780,
+      "prompt_tokens": 791,
+      "total_tokens": 1571,
+      "completion_tokens_details": {
+        "reasoning_tokens": 526
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 790
+      },
+      "cost": 0.0199,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.000395,
+        "cache_write": 0.0,
+        "output": 0.0195
+      }
+    }
+  },
+  "elapsed_seconds": 2.588896375033073,
+  "finished_at": "2026-12-25T02:59:59.774455+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "gemm_bf16_real_shape",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0199000",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.c",
+      "--task",
+      "gemm_bf16_real_shape",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:59:59.775910+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.5678556669736281,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 71744,\n  \"instret\": 71752,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.c\",\n  \"max_abs_error\": 2.384185791015625e-06,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=2.38419e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[4, 7]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"gemm_bf16_real_shape\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 71744,
+    "instret": 71752,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.c",
+    "max_abs_error": 2.384185791015625e-06,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=2.38419e-06). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[4, 7]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "gemm_bf16_real_shape",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "gemm_bf16_real_shape",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 791,
+    "completion_tokens": 780,
+    "total_tokens": 1571,
+    "cached_prompt_tokens": 790,
+    "gateway_elapsed_seconds": 2.588896375033073,
+    "bench_elapsed_seconds": 0.5678556669736281,
+    "estimated_cost_usd": 0.0199,
+    "gateway_reported_cost_usd": 0.0199,
+    "validated": true,
+    "cycles": 71744,
+    "instret": 71752,
+    "max_abs_error": 2.384185791015625e-06,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/gemm_bf16_real_shape/repeat_2.log",
+    "repeat": 2
+  }
+}

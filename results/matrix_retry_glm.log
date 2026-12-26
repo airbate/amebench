@@ -1,0 +1,10 @@
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / vec_add
+  pass (9.83s)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rms_norm
+  pass (5.95s)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16
+  pass (6.12s)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_kv_compression
+  pass (4.90s)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_grouped_gemm
+  pass (14.34s)

@@ -1,0 +1,81 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/minimax-m4",
+  "started_at": "2026-12-23T11:17:32.289931+00:00",
+  "request": {
+    "model": "fireworks-nexus/minimax-m4",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: sigmoid\nop: sigmoid\ndescription: Numerically stable logistic sigmoid\ninputs:\n- name: x\n  shape:\n  - 8\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 8\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 32768,
+    "temperature": 0,
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-d1d3b1d9",
+    "created": 1798024653,
+    "model": "fireworks-nexus/minimax-m4",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    if len(inputs) != 1:\n        raise ValueError(\"sigmoid expects exactly one input\")\n\n    x = np.asarray(inputs[0], dtype=np.float64)\n\n    with np.errstate(under=\"ignore\"):\n        z = np.exp(-np.abs(x))\n\n    denominator = 1.0 + z\n    result = np.where(x >= 0.0, 1.0 / denominator, z / denominator)\n    return result.astype(np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "We need produce exactly one complete Python source file no prose/fence. Need implement honest CPU operator sigmoid, general shapes, float32. Need think numerical stability and tolerances. NumPy. kernel(*inputs), validate? Return new np array shape dtype. Numerically stable logistic. Need perhaps handle float32, maybe other valid shapes/dtypes? Contract says input float32, output float32. General path other valid shapes. bfloat16 note perhaps inputs float32 containers. We can use np.where but evaluates both branches causing overflow warnings, though result stable. Better use masks and np.exp on clipped or branch. Need ensure accuracy rtol 1e-5 atol 1e-6. Straight formula. For x >= 0: 1/(1+exp(-x)); x<0: exp(x)/(1+exp(x)). np.exp float32. Could promote to float64 for accuracy then cast. Is that \"honest CPU operator kernel\" likely expected. General. Need avoid warnings. Could use np.empty and masks. Input may non-contiguous, scalar? Shape arbitrary. np.asarray. Output dtype float32. If input dtype float32. Maybe support bfloat16 represented float32. Use float64 calculations. But output accuracy. For large positive, exp(-x) underflows safely. Large negative exp(x) underflows. np.exp float64 no overflow because branch values sign constrained. Need avoid evaluating both. Code:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    if len(inputs) != 1: raise ValueError\n    x = np.asarray(inputs[0])\n    if x.dtype != np.float32? Contract. Could perhaps accept numeric and output float32. \"return declared dtype\". We can cast x to float64. But if float64 valid? General track other valid shapes, likely dtype fixed. Use np.asarray(x, dtype=np.float64). This creates copy if float32. No mutation. out64 = np.empty(x.shape, dtype=np.float64)\nnonneg = x >= 0\nout64[nonneg] = 1/(1+np.exp(-x[nonneg]))\nneg = ~nonneg\ne = np.exp(x[neg])\nout64[neg] = e/(1+e)\nreturn out64.astype(np.float32)\n\nPotential issue NaN: mask false, exp(NaN), result NaN. Fine. +inf: nonneg, exp(-inf)=0 =>1. -inf neg exp(-inf)=0 =>0. Empty arrays masks okay. 0-d arrays: boolean indexing on 0d? Let's test mentally. x 0d np array; x[mask] where mask 0d bool perhaps returns 1d? Assignment to out64[mask] works? NumPy 0d boolean indexing yields 1d maybe. Could support. But declared arrays likely dimensions. General valid shapes maybe zero dimensions? Could use np.where with clipped values to avoid branch indexing. E.g. z = np.exp(-np.abs(x)); out = np.where(x >= 0, 1/(1+z), z/(1+z)). This is stable and evaluates exp(-abs), no overflow. For NaN abs NaN exp NaN, np.where condition false gives NaN. This is elegant. For x float64. np.abs. For x = -0.0, x>=0 true, gives 1/(1+1)=.5. Correct. For positive inf z=0. Negative inf z=0. No warnings. Formula. Return float32. Is float64 \"higher precision accumulation\" okay. Performance 8x8 irrelevant. Honest. Could perhaps use float32 directly. Accuracy likely. Float64 then cast gives correctly rounded-ish. Tolerance. Need exactly source. Maybe include docstring? Fine. No prose outside. \"Return exactly one complete Python source file\". We should output code only. Need consider dtype. np.asarray(inputs[0], dtype=np.float64) could accept object? Fine. But if input float32. Output shape. New array. astype always copy by default. If x float64, out64 new. Good.\n\nPotential concern NumPy exp behavior and platform. Fine.\n\nCould avoid hardcoding. Need maybe preserve float32 output. Yes.\n\nShould we validate one input. kernel(*inputs). If more, error. Maybe no need. But robust.\n\nCould use np.float64. Is bfloat16 values stored float32. Fine.\n\nPotential issue np.abs on float64 min? no.\n\nNumerically stable logistic:\nz = exp(-abs(x))\npositive = 1/(1+z)\nnegative = z/(1+z)\nwhere. For NaN, np.where chooses negative expression NaN. Good.\nCould calculate denominator once. `den = 1.0 + z`; `out = np.where(x >= 0.0, 1.0 / den, z / den)`. For NaN den NaN. Fine.\nAt x around -88 float32, exp(-88) ~6e-39, cast output 0 due float32 subnormal? Actually 6e-39 below min subnormal 1.4e-45? no above, representable. Sigmoid true 6e-39. Fine. At -103, exp ~1e-45, cast maybe min subnormal. Correct. At -104, underflow to 0. float32 output. Fine.\nAt positive 88, 1 - 6e-39 rounds 1. Correct.\nAccuracy.\n\nCould use `np.asarray(inputs[0], dtype=np.float64)` but if input is float32, conversion. If input is a Python list? accepted. Output. If dtype float16 etc. Fine. If complex? casting warns; not valid. No need.\n\nMaybe contract says \"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return declared dtype.\" We do.\n\nNo imports forbidden. Just numpy.\n\nNeed exactly one source file. Could include `__all__`. Not needed. Maybe function annotation? Fine.\n\nLet's formulate:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    if len(inputs) != 1:\n       raise ValueError(...)\n    x = np.asarray(inputs[0], dtype=np.float64)\n    z = np.exp(-np.abs(x))\n    den = 1.0 + z\n    result = np.where(x >= 0.0, 1.0 / den, z / den)\n    return np.asarray(result, dtype=np.float32)\n\n`np.asarray(result, dtype=np.float32)` may return new because dtype differs. If result somehow already float32? result float64 always due x. New. Shape. For 0d, result np scalar? np.where with 0d arrays returns 0d ndarray likely. np.asarray gives 0d. Good.\n\nDoes `np.asarray(inputs[0], dtype=np.float64)` potentially return input itself if input float64, but no mutation. result new. Fine.\n\n\"one new NumPy-compatible array\" yes.\n\nCould output `result.astype(np.float32, copy=True)` to guarantee new. Better. `astype` copy true. Use `np.array(result, dtype=np.float32, copy=True)` maybe. `astype(np.float32, copy=True)`. Good.\n\nNo need to check dtype. If float64 input, output float32 per declared. Fine.\n\nOne concern: `np.exp(-np.abs(x))` for x = NaN no warning. For x = -inf abs inf, negative inf, exp 0. For x finite. Good.\n\nCould float64 exponent of abs max finite ~1.8e308: `-abs` finite, exp underflows to 0, potentially underflow warning if seterr under='raise'. NumPy default underflow ignore. But robust numerical kernel might avoid underflow warnings? np.exp underflow can issue if user seterr. Usually no. Could use np.errstate(under=\"ignore\")? Is that okay? It suppresses expected underflow. We can wrap. But no need. \"Numerically stable\". Underflow is benign. Could use `with np.errstate(under=\"ignore\"):`. This is standard. But if global seterr raise, avoid. Also invalid? abs no. Division denominator >=1. NaN propagates. No over. Under only. Add errstate. Is suppressing underflow considered precision reduction? No. Could avoid. Fine.\n\nMaybe float64 exp underflow for huge values. Output should 0 or 1. Underflow expected. Use errstate.\n\nPotential issue `np.abs(x)` if x is float64 and NaN. no warning. If x is signaling NaN maybe invalid? Casting float32 sNaN? NumPy may quiet. Not relevant.\n\nShould we use float32 computation to be \"operator kernel\" expected? Higher precision accepted. Tolerance. General. Float64 may be slower but 64 elements. Honest. CPU. Fine.\n\nCould use `np.empty_like` and masks to avoid np.where allocating both. But no concern. \"honest CPU operator kernel\" perhaps benchmark expects straightforward. General path. np.where is vectorized. Good.\n\nNeed no Markdown. Final code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2012,
+      "prompt_tokens": 481,
+      "total_tokens": 2493,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1900
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 384
+      }
+    }
+  },
+  "elapsed_seconds": 14.372433040989563,
+  "finished_at": "2026-12-23T11:17:46.662405+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "8E-7",
+    "completion": "0.0000031",
+    "input_cache_read": "5E-8"
+  },
+  "estimated_cost_usd": "0.00633400",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/minimax-m4",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__minimax-m4/sigmoid/repeat_3.py",
+      "--task",
+      "sigmoid",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/minimax-m4",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:17:46.664972+00:00",
+    "elapsed_seconds": 0.16368162501021288,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            11\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            5,\n            11\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1801\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            7\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            3,\n            7\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1802\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1803\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            9,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            9,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1804\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1801\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1802\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1803\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1804\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        4,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        4,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__minimax-m4/sigmoid/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/minimax-m4\"\n  },\n  \"task\": \"sigmoid\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

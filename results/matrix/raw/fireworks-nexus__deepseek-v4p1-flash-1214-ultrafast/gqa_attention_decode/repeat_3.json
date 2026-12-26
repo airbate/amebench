@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:03:46.812480+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: gqa_attention_decode\nop: gqa_attention_decode\ndescription: Single-query grouped-query attention with explicit KV head mapping and\n  stable softmax\ninputs:\n- name: q\n  shape:\n  - 1\n  - 4\n  - 1\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 5\n  - 8\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 4\n  - 1\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-49066709",
+    "created": 1798023827,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(*inputs):\n    q, k, v = inputs\n\n    q64 = np.asarray(q, dtype=np.float64)\n    k64 = np.asarray(k, dtype=np.float64)\n    v64 = np.asarray(v, dtype=np.float64)\n\n    num_q_heads = q64.shape[1]\n    num_kv_heads = k64.shape[1]\n    group_size = num_q_heads // num_kv_heads\n\n    k_rep = np.repeat(k64, group_size, axis=1)\n    v_rep = np.repeat(v64, group_size, axis=1)\n\n    scale = 1.0 / np.sqrt(np.float64(q64.shape[-1]))\n    scores = np.matmul(q64, np.swapaxes(k_rep, -1, -2)) * scale\n\n    scores = scores - np.max(scores, axis=-1, keepdims=True)\n    weights = np.exp(scores)\n    weights = weights / np.sum(weights, axis=-1, keepdims=True)\n\n    out = np.matmul(weights, v_rep)\n    return out.astype(np.float32, copy=True)",
+          "role": "assistant",
+          "reasoning_content": "We need craft code only. Need understand task. Need general GQA decode. Inputs q shape [B?, Hq, Sq=1, D], k/v [B, Hkv, Sk, D]. Public 1,4,1,8 and 1,2,5,8. Need explicit KV head mapping. Group size Hq/Hkv = 2. Mapping likely query head h maps kv head h // group_size (contiguous groups). Need stable softmax. Scale 1/sqrt(D). Output same q shape. General valid shapes perhaps batch, heads, seq q? Name decode single query, but general path other valid shapes. Contract shapes q [1,4,1,8], k [1,2,5,8]. Could support arbitrary B, Hq, Hkv, Sq maybe 1, Sk, D. Need infer mapping. \"explicit KV head mapping\" likely GQA standard: kv_head = q_head // (num_q_heads / num_kv_heads). Need handle Hq divisible Hkv. Could maybe mapping h % Hkv? Standard grouped contiguous. Explicit likely repeat_interleave. Need implement.\n\nNeed return exactly source. No prose. Need ensure no mutation/view. NumPy. Stable softmax. float32 or higher accumulation. Inputs float32. Output float32. Could use float64 accumulation? Tolerances. NumPy operations. Need avoid forbidden. Just import numpy as np. Kernel.\n\nPotential shape edge cases. q ndim 4. k/v ndim 4. B match. D match. Hq divisible Hkv. Sq maybe 1 but support >1? \"Single-query\" so q seq 1. General path other valid shapes maybe B/H/D/KV length. Could support Sq arbitrary too, though output shape q. Attention each query position against all K positions. Causal? Decode single query no mask. If Sq >1, likely full attention? Not needed. We can implement broadcasting.\n\nNeed be careful memory and dtype. q.astype(np.float64?) Inputs float32. Accumulate float64 then cast float32. Allowed float32 or higher. Stable softmax subtract max. Scores = q @ k^T / sqrt(D). For each batch and q head. Mapping. Could vectorize.\n\nShapes:\nq: (B, Hq, Sq, D)\nk: (B, Hkv, Sk, D)\nv: (B, Hkv, Sk, D)\nout: (B,Hq,Sq,D)\n\nMap q heads to kv. group = Hq // Hkv. Could reshape q to (B,Hkv,group,Sq,D), k (B,Hkv,1,Sk,D). Scores einsum maybe. Simpler loops over B,Hq,Sq? General but performance maybe okay. Public tiny. \"CPU operator kernel\" maybe hidden tests larger. Vectorize.\n\nUse np.einsum? q64 shape B,Hq,Sq,D. k64 B,Hkv,Sk,D. Need map. Could repeat k along group: k_rep = np.repeat(k64, group, axis=1) gives Hq. Then scores = np.matmul(q64, np.swapaxes(k_rep, -1,-2)) -> B,Hq,Sq,Sk. Scale. Softmax stable. probs @ v_rep. v_rep repeat. This allocates but fine. General. np.repeat is deterministic. Output cast.\n\nCould avoid float64? Use float64 for accuracy. Inputs maybe bfloat16 stored float32, okay. Return float32 declared. Contract says output dtype declared float32. Good.\n\nPotential Hq not divisible Hkv? GQA requires. Could maybe Hkv divides Hq. If Hq < Hkv? no. Could support mapping h % Hkv? But standard. \"explicit KV head mapping\" maybe they expect mapping? Let's parse wording: \"Single-query grouped-query attention with explicit KV head mapping and stable softmax\". Explicit KV head mapping likely q head to kv head. Standard GQA: q heads grouped, each group shares one kv head. Mapping `kv_head = q_head // (num_q_heads // num_kv_heads)`. Yes.\n\nCould implement without repeat to reduce. But repeat okay. Need no view returned. out = result.astype(np.float32, copy=True). New array. Inputs not mutated. np.asarray? If input already np arrays. `q = np.asarray(q, dtype=np.float64)` creates copy if dtype differs; if input float32, dtype float64 copy. Good. k/v. No mutation.\n\nStable softmax: scores - max along last axis, exp, sum, divide. If Sk=0? Valid attention likely >0. Could handle? Not necessary. If D=0? no.\n\nPotential q shape maybe 3D? Contract 4D. General valid shapes likely same rank. Keep.\n\nNeed output exactly one source file. Could include docstring? Fine. No markdown. Ensure no forbidden imports. `import numpy as np`. Define kernel(*inputs). Unpack q,k,v. Validate? Not needed. Could maybe use `np.sqrt(q.shape[-1])`. Scale. Use `np.matmul`. Need ensure `np.repeat` axis=1. If Hq/Hkv group. If group=1 works. If Hq=Hkv. If Hkv maybe 0 no.\n\nCould use `np.einsum`? matmul. `k_rep = np.repeat(k64, group, axis=1)` shape B,Hq,Sk,D. `scores = np.matmul(q64, np.swapaxes(k_rep, -1, -2))` shape B,Hq,Sq,Sk. `scores *= 1.0 / np.sqrt(D)` in-place on new scores. Then max. `scores = scores - np.max(scores, axis=-1, keepdims=True)`. `weights = np.exp(scores)`. `weights /= np.sum(weights, axis=-1, keepdims=True)`. `v_rep = np.repeat(v64, group, axis=1)`. `out64 = np.matmul(weights, v_rep)` shape B,Hq,Sq,D. Return `out64.astype(np.float32, copy=True)`.\n\nPotential numerical issue if scores all -inf? Inputs finite. Stable.\n\nCould avoid `np.repeat` if Hq/Hkv. Good.\n\nNeed maybe support q/k/v as float32 containers with bfloat16 quantized. Casting to float64 preserves. Good.\n\nLet's final code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1652,
+      "prompt_tokens": 480,
+      "total_tokens": 2132,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1396
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.0026579999999999998,
+      "cost_details": {
+        "uncached_input": 0.00017999999999999998,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0024779999999999997
+      }
+    }
+  },
+  "elapsed_seconds": 3.2775016249797773,
+  "finished_at": "2026-12-23T11:03:50.089996+00:00",
+  "run_label": "full_repeat_3",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0026580000",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gqa_attention_decode/repeat_3.py",
+      "--task",
+      "gqa_attention_decode",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:03:50.092876+00:00",
+    "elapsed_seconds": 0.1619752080005128,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            6,\n            1,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            6,\n            1,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 4101\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            4,\n            1,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            4,\n            1,\n            8\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 4102\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            8,\n            1,\n            2\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            8,\n            1,\n            2\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 4103\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            2,\n            1,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            2,\n            1,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 4104\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 4101\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 4102\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 4103\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 4104\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        1,\n        4,\n        1,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        1,\n        4,\n        1,\n        4\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/gqa_attention_decode/repeat_3.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"gqa_attention_decode\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

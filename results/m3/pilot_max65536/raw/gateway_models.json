@@ -1,0 +1,1273 @@
+{
+  "data": [
+    {
+      "context_length": 1000000,
+      "context_window": 1000000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Step 5",
+      "id": "stepfun-cn/step-5",
+      "magpie_label": "Step 5 · StepFun (China)",
+      "max_input_tokens": 1000000,
+      "max_output_tokens": 65536,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "Step 5",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "stepfun-cn",
+      "pricing": {
+        "completion": "0.00000300124",
+        "input_cache_read": "0.00000010504",
+        "prompt": "0.00000105043"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "xhigh"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1000000,
+      "context_window": 1000000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "DeepSeek V4.1 Flash",
+      "id": "stepfun-cn/deepseek-v4.1-flash",
+      "magpie_label": "DeepSeek V4.1 Flash · StepFun (China)",
+      "max_input_tokens": 1000000,
+      "max_output_tokens": 384000,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "stepfun-cn",
+      "pricing": {
+        "completion": "0.00000059591",
+        "input_cache_read": "0.0000000029796",
+        "prompt": "0.00000014898"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "none"
+        },
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 256000,
+      "context_window": 256000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Step 3.7 Flash",
+      "id": "stepfun-cn/step-3.7-flash",
+      "magpie_label": "Step 3.7 Flash · StepFun (China)",
+      "max_input_tokens": 256000,
+      "max_output_tokens": 256000,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "Step 3.7 Flash",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "stepfun-cn",
+      "pricing": {
+        "completion": "0.00000121052",
+        "input_cache_read": "0.00000004035",
+        "prompt": "0.00000020175"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 256000,
+      "context_window": 256000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Step 3.5 Flash 2603",
+      "id": "stepfun-cn/step-3.5-flash-2603",
+      "magpie_label": "Step 3.5 Flash 2603 · StepFun (China)",
+      "max_input_tokens": 256000,
+      "max_output_tokens": 256000,
+      "modalities": {
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "Step 3.5 Flash 2603",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "stepfun-cn",
+      "pricing": {
+        "completion": "0.00000031384",
+        "input_cache_read": "0.00000002092",
+        "prompt": "0.00000010461"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 256000,
+      "context_window": 256000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Step 3.5 Flash",
+      "id": "stepfun-cn/step-3.5-flash",
+      "magpie_label": "Step 3.5 Flash · StepFun (China)",
+      "max_input_tokens": 256000,
+      "max_output_tokens": 256000,
+      "modalities": {
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "Step 3.5 Flash",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "stepfun-cn",
+      "pricing": {
+        "completion": "0.00000031384",
+        "input_cache_read": "0.00000002092",
+        "prompt": "0.00000010461"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 32768,
+      "context_window": 32768,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Step-1o Turbo Vision",
+      "id": "stepfun-cn/step-1o-turbo-vision",
+      "magpie_label": "Step-1o Turbo Vision · StepFun (China)",
+      "max_input_tokens": 32768,
+      "max_output_tokens": 32768,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "Step-1o Turbo Vision",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "stepfun-cn",
+      "pricing": {
+        "completion": "0.0000011977",
+        "input_cache_read": "0.000000074858",
+        "prompt": "0.00000037429"
+      },
+      "reasoning": false,
+      "reasoning_levels": [],
+      "supported_parameters": [
+        "tools",
+        "tool_choice"
+      ],
+      "supported_reasoning_levels": [],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "DeepSeek V4 Flash",
+      "id": "deepseek/deepseek-v4-flash",
+      "magpie_label": "DeepSeek V4 Flash · deepseek",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 393216,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "name": "DeepSeek V4 Flash",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "deepseek",
+      "pricing": {
+        "completion": "0.0000006",
+        "input_cache_read": "0.000000003",
+        "prompt": "0.00000015"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "none"
+        },
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048575,
+      "context_window": 1048575,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "auto",
+      "id": "fireworks-nexus/auto",
+      "magpie_label": "auto · Fireworks Nexus",
+      "max_input_tokens": 1048575,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "auto",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "reasoning": false,
+      "reasoning_levels": [],
+      "supported_parameters": [
+        "tools",
+        "tool_choice"
+      ],
+      "supported_reasoning_levels": [],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "DeepSeek Flash Latest",
+      "id": "fireworks-nexus/deepseek-flash-latest",
+      "magpie_label": "DeepSeek Flash Latest · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 943718,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "DeepSeek Flash Latest",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000012",
+        "input_cache_read": "0.000000006",
+        "prompt": "0.0000003"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "none"
+        },
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "DeepSeek V4.1 Flash 1214",
+      "id": "fireworks-nexus/deepseek-v4p1-flash-1214",
+      "magpie_label": "DeepSeek V4.1 Flash 1214 · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 384000,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash 1214",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000006",
+        "input_cache_read": "0.000000003",
+        "prompt": "0.00000015"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
+      "id": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "magpie_label": "DeepSeek V4.1 Flash 1214 Ultra-fast · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 384000,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000015",
+        "input_cache_read": "0.0000000075",
+        "prompt": "0.000000375"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Ember-1",
+      "id": "fireworks-nexus/ember-1",
+      "magpie_label": "Ember-1 · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Ember-1",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.000015",
+        "input_cache_read": "0.0000003",
+        "prompt": "0.000003"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "none",
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "none"
+        },
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "GLM 5.3 Flash Ultra-fast",
+      "id": "fireworks-nexus/glm-5p3-flash-ultrafast",
+      "magpie_label": "GLM 5.3 Flash Ultra-fast · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "GLM 5.3 Flash Ultra-fast",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.00000125",
+        "input_cache_read": "0.000000075",
+        "prompt": "0.000000375"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048572,
+      "context_window": 1048572,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "GLM 5.3 Fast (Latest)",
+      "id": "fireworks-nexus/glm-fast-latest",
+      "magpie_label": "GLM 5.3 Fast (Latest) · Fireworks Nexus",
+      "max_input_tokens": 1048572,
+      "max_output_tokens": 262144,
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "GLM 5.3 Fast (Latest)",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000066",
+        "input_cache_read": "0.00000039",
+        "prompt": "0.0000021"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "GLM Flash Latest",
+      "id": "fireworks-nexus/glm-flash-latest",
+      "magpie_label": "GLM Flash Latest · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "GLM Flash Latest",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000005",
+        "input_cache_read": "0.00000003",
+        "prompt": "0.00000015"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "GLM Latest",
+      "id": "fireworks-nexus/glm-latest",
+      "magpie_label": "GLM Latest · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text"
+        ]
+      },
+      "name": "GLM Latest",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000044",
+        "input_cache_read": "0.00000026",
+        "prompt": "0.0000014"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Kimi Fast Latest",
+      "id": "fireworks-nexus/kimi-fast-latest",
+      "magpie_label": "Kimi Fast Latest · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 1048576,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Kimi Fast Latest",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000225",
+        "input_cache_read": "0.00000045",
+        "prompt": "0.0000045"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Kimi K3.1 Pro Ultra-fast",
+      "id": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "magpie_label": "Kimi K3.1 Pro Ultra-fast · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 1048576,
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ]
+      },
+      "name": "Kimi K3.1 Pro Ultra-fast",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.000025",
+        "input_cache_read": "0.0000005",
+        "prompt": "0.000005"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Kimi Latest",
+      "id": "fireworks-nexus/kimi-latest",
+      "magpie_label": "Kimi Latest · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 943718,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "Kimi Latest",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.00001",
+        "input_cache_read": "0.0000002",
+        "prompt": "0.000002"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 512000,
+      "context_window": 512000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "MiniMax Latest",
+      "id": "fireworks-nexus/minimax-latest",
+      "magpie_label": "MiniMax Latest · Fireworks Nexus",
+      "max_input_tokens": 512000,
+      "max_output_tokens": 512000,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "MiniMax Latest",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000012",
+        "input_cache_read": "0.00000006",
+        "prompt": "0.0000003"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1000000,
+      "context_window": 1000000,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "MiniMax-M4",
+      "id": "fireworks-nexus/minimax-m4",
+      "magpie_label": "MiniMax-M4 · Fireworks Nexus",
+      "max_input_tokens": 1000000,
+      "max_output_tokens": 262144,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "MiniMax-M4",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.0000031",
+        "input_cache_read": "0.00000005",
+        "prompt": "0.0000008"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "xhigh"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "Muse Spark Open",
+      "id": "fireworks-nexus/muse-spark-open",
+      "magpie_label": "Muse Spark Open · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ]
+      },
+      "name": "Muse Spark Open",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.00000425",
+        "input_cache_read": "0.00000015",
+        "prompt": "0.00000125"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "medium"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "xhigh"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    },
+    {
+      "context_length": 1048576,
+      "context_window": 1048576,
+      "created": 0,
+      "created_at": "2025-01-01T00:00:00Z",
+      "display_name": "GLM 5.3 Flash Ultra-fast",
+      "id": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+      "magpie_label": "GLM 5.3 Flash Ultra-fast · Fireworks Nexus",
+      "max_input_tokens": 1048576,
+      "max_output_tokens": 131072,
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "video"
+        ]
+      },
+      "name": "GLM 5.3 Flash Ultra-fast",
+      "native_endpoints": [
+        "/v1/chat/completions",
+        "/v1/responses",
+        "/v1/messages"
+      ],
+      "object": "model",
+      "owned_by": "fireworks-nexus",
+      "pricing": {
+        "completion": "0.00000125",
+        "input_cache_read": "0.000000075",
+        "prompt": "0.000000375"
+      },
+      "reasoning": true,
+      "reasoning_levels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "supported_parameters": [
+        "tools",
+        "tool_choice",
+        "reasoning"
+      ],
+      "supported_reasoning_levels": [
+        {
+          "effort": "low"
+        },
+        {
+          "effort": "high"
+        },
+        {
+          "effort": "max"
+        }
+      ],
+      "tool_call": true,
+      "type": "model"
+    }
+  ],
+  "first_id": "stepfun-cn/step-5",
+  "has_more": false,
+  "last_id": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "object": "list"
+}

@@ -1,0 +1,17 @@
+name: reduce_sum
+op: reduce_sum
+description: Sum reduction over the last dimension
+parameters: {axis: -1, keepdims: false}
+inputs:
+  - {name: x, shape: [4, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [4], dtype: float32}
+hidden_tests:
+  - {seed: 2201, distribution: normal, shapes: {x: [3, 12]}}
+  - {seed: 2202, distribution: scale_3, shapes: {x: [5, 4]}}
+  - {seed: 2203, distribution: scale_0_01, shapes: {x: [2, 16]}}
+  - {seed: 2204, distribution: negative, shapes: {x: [6, 6]}}
+precision_test: {seed: 9302, shapes: {x: [3, 8]}}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

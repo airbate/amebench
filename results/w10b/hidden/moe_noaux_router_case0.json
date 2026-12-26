@@ -1,0 +1,19 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": 0,
+  "cycles": 86627,
+  "instret": 91504,
+  "iterations": 1,
+  "kernel": "/work/examples/riscv/moe_noaux_router_scalar.c",
+  "max_abs_error": 2.9802322387695312e-08,
+  "notes": "Output matched the CPU oracle on hidden case 0 (max_abs_error=2.98023e-08). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.",
+  "output_shape": "[2, 8], [2, 8]",
+  "repeats": 1,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "moe_noaux_router",
+  "validated": true,
+  "workload": "hidden"
+}

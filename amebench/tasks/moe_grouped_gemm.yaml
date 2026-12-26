@@ -1,0 +1,20 @@
+name: moe_grouped_gemm
+op: moe_grouped_gemm
+description: Packed variable-length expert groups multiplied by their corresponding BF16 weight matrices
+inputs:
+  - {name: x, shape: [7, 6], dtype: bfloat16}
+  - {name: weights, shape: [3, 6, 5], dtype: bfloat16}
+  - {name: group_offsets, shape: [4], dtype: int32}
+outputs:
+  - {name: out, shape: [7, 5], dtype: float32}
+hidden_tests:
+  - {seed: 3801, distribution: normal, shapes: {x: [9, 4], weights: [2, 4, 3], group_offsets: [3]}}
+  - {seed: 3802, distribution: scale_3, shapes: {x: [5, 3], weights: [4, 3, 7], group_offsets: [5]}}
+  - {seed: 3803, distribution: scale_0_01, shapes: {x: [8, 2], weights: [3, 2, 6], group_offsets: [4]}}
+  - {seed: 3804, distribution: negative, shapes: {x: [11, 7], weights: [5, 7, 4], group_offsets: [6]}}
+precision_test: {seed: 9381, shapes: {x: [7, 8], weights: [3, 8, 4], group_offsets: [4]}}
+real_model_workload: {model: DeepSeek-V3, operation: routed_expert_grouped_GEMM, shape: "G=8, variable tokens/group, K=7168, N=2048; total S=128 representative", dtype: bfloat16_to_float32, source_ref: deepseek_v3_config}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

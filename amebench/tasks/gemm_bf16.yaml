@@ -1,0 +1,19 @@
+name: gemm_bf16
+op: gemm_bf16
+description: BF16 general matrix multiply with FP32 accumulation and output
+inputs:
+  - {name: a, shape: [4, 6], dtype: bfloat16}
+  - {name: b, shape: [6, 5], dtype: bfloat16}
+outputs:
+  - {name: out, shape: [4, 5], dtype: float32}
+hidden_tests:
+  - {seed: 3601, distribution: normal, shapes: {a: [7, 9], b: [9, 3]}}
+  - {seed: 3602, distribution: scale_3, shapes: {a: [3, 5], b: [5, 8]}}
+  - {seed: 3603, distribution: scale_0_01, shapes: {a: [8, 2], b: [2, 6]}}
+  - {seed: 3604, distribution: negative, shapes: {a: [5, 7], b: [7, 4]}}
+precision_test: {seed: 9361, shapes: {a: [4, 8], b: [8, 4]}}
+real_model_workload: {model: Qwen3-8B, operation: FFN_up_projection, shape: "[128,4096]x[4096,12288]", dtype: bfloat16_to_float32, source_ref: qwen3_config}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+  bfloat16: {rtol: 2.0e-2, atol: 2.0e-2}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}

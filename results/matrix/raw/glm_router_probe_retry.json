@@ -1,0 +1,55 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+  "started_at": "2026-12-23T10:48:30.616910+00:00",
+  "request": {
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Reply with OK only."
+      }
+    ],
+    "max_tokens": 128,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-7e9650ea",
+    "created": 1798022913,
+    "model": "fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "OK",
+          "role": "assistant",
+          "reasoning_content": "The user has sent a message asking me to reply with \"OK\" only. This is a simple instruction-following request. There's nothing harmful or problematic about this request - it's just asking for a minimal response.\n\nThe appropriate response is simply \"OK\" as requested. No additional text, no explanation, just the single word as instructed."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 72,
+      "prompt_tokens": 17,
+      "total_tokens": 89,
+      "completion_tokens_details": {
+        "reasoning_tokens": 69
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  },
+  "elapsed_seconds": 3.6491380829829723,
+  "finished_at": "2026-12-23T10:48:34.266103+00:00",
+  "probe": "glm_router_minimal_retry",
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.00000125",
+    "input_cache_read": "7.5E-8"
+  },
+  "estimated_cost_usd": "0.000096375",
+  "provider": "fireworks-nexus"
+}

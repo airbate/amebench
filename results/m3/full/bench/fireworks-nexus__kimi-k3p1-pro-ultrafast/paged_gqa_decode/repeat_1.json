@@ -1,0 +1,23 @@
+{
+  "baseline": null,
+  "baseline_cycles": null,
+  "baseline_instret": null,
+  "case": null,
+  "cycles": 38803,
+  "instret": 38811,
+  "iterations": 10,
+  "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/paged_gqa_decode/repeat_1.c",
+  "max_abs_error": 1.1920928955078125e-07,
+  "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=1.19209e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+  "output_shape": "[2, 4, 1, 4]",
+  "repeats": 5,
+  "runner": "qemu",
+  "speedup_vs_baseline": null,
+  "task": "paged_gqa_decode",
+  "validated": true,
+  "workload": "qemu_proxy",
+  "source": {
+    "agent": "eval_matrix_m3",
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+  }
+}

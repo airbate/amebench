@@ -1,0 +1,56 @@
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp
+  pass (6.35s gateway)
+Traceback (most recent call last):
+  File "/Users/airbate/orca/workspaces/amebench/amebench-w11/tools/eval_matrix_m3.py", line 406, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/airbate/orca/workspaces/amebench/amebench-w11/tools/eval_matrix_m3.py", line 401, in main
+    run_pilot(args)
+    ~~~~~~~~~^^^^^^
+  File "/Users/airbate/orca/workspaces/amebench/amebench-w11/tools/eval_matrix_m3.py", line 377, in run_pilot
+    summarize(output)
+    ~~~~~~~~~^^^^^^^^
+  File "/Users/airbate/orca/workspaces/amebench/amebench-w11/tools/eval_matrix_m3.py", line 216, in summarize
+    raw = json.loads(raw_path.read_text(encoding="utf-8"))
+                     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_local.py", line 546, in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_local.py", line 537, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/airbate/orca/workspaces/amebench/amebench-w11/results/m3/pilot/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast__moe_noaux_router.json'
+resume: preserving existing fireworks-nexus__kimi-k3p1-pro-ultrafast__fused_swiglu_mlp
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router
+  pass (16.02s gateway)
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online
+  pass (4.66s gateway)
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode
+  pass (10.79s gateway)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp
+  pass (7.01s gateway)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router
+  gateway_error (7.87s gateway)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online
+  pass (5.85s gateway)
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode
+  pass (5.57s gateway)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp
+  gateway_error (17.54s gateway)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router
+  gateway_error (11.42s gateway)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online
+  gateway_error (11.31s gateway)
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode
+  gateway_error (12.21s gateway)
+calling fireworks-nexus/minimax-m4 / fused_swiglu_mlp
+  pass (162.73s gateway)
+calling fireworks-nexus/minimax-m4 / moe_noaux_router
+  gateway_error (193.28s gateway)
+calling fireworks-nexus/minimax-m4 / flash_attention_causal_gqa_online
+  pass (144.60s gateway)
+calling fireworks-nexus/minimax-m4 / paged_gqa_decode
+  gateway_error (190.33s gateway)

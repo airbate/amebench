@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-25T03:00:40.394621+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: qk_rmsnorm_rope\nop: qk_rmsnorm_rope\ndescription: Independent per-head Q/K RMSNorm followed by position-indexed rotate-half\n  RoPE\ntrack: general\nparameters:\n  eps: 1.0e-06\n  rotation: rotate_half\n  tie_policy: not_applicable\ninputs:\n- name: q\n  shape:\n  - 2\n  - 3\n  - 4\n  - 8\n  dtype: bfloat16\n- name: k\n  shape:\n  - 2\n  - 3\n  - 2\n  - 8\n  dtype: bfloat16\n- name: q_weight\n  shape:\n  - 8\n  dtype: bfloat16\n- name: k_weight\n  shape:\n  - 8\n  dtype: bfloat16\n- name: cos\n  shape:\n  - 7\n  - 4\n  dtype: float32\n- name: sin\n  shape:\n  - 7\n  - 4\n  dtype: float32\n- name: positions\n  shape:\n  - 2\n  - 3\n  dtype: int32\noutputs:\n- name: q_out\n  shape:\n  - 2\n  - 3\n  - 4\n  - 8\n  dtype: float32\n- name: k_out\n  shape:\n  - 2\n  - 3\n  - 2\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q/K and separate norm weights are BF16; each head reduces exactly\n  head_dim in FP32 with eps=1e-6; RoPE uses FP32 cos/sin and rotate-half pairs (i,i+D/2),\n  then emits FP32 Q and K. positions[b,s] indexes cos/sin and is not a physical cache\n  address.\ntolerance_basis: Same reduction policy as rms_norm and rope; exact integer position\n  mapping is checked separately by hidden offsets.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-dde68be3",
+    "created": 1798167641,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include <math.h>\n#include \"amebench_abi.h\"\n\nstatic void amebench_process_qk(\n    const AmebenchTensor *in,\n    const AmebenchTensor *weight,\n    const AmebenchTensor *cos_t,\n    const AmebenchTensor *sin_t,\n    const AmebenchTensor *positions,\n    AmebenchTensor *out)\n{\n    const uint64_t B = in->shape[0];\n    const uint64_t S = in->shape[1];\n    const uint64_t H = in->shape[2];\n    const uint64_t D = in->shape[3];\n    const uint64_t half = D / 2;\n\n    const float *x = (const float *)in->data;\n    const float *w = (const float *)weight->data;\n    const float *cos_data = (const float *)cos_t->data;\n    const float *sin_data = (const float *)sin_t->data;\n    const int32_t *pos_data = (const int32_t *)positions->data;\n    float *y = (float *)out->data;\n\n    for (uint64_t b = 0; b < B; ++b) {\n        for (uint64_t s = 0; s < S; ++s) {\n            const uint64_t bs = b * S + s;\n            const int32_t pos = pos_data[bs];\n            const uint64_t rope_base = (uint64_t)pos * half;\n\n            for (uint64_t h = 0; h < H; ++h) {\n                const uint64_t base = (bs * H + h) * D;\n\n                float sum_sq = 0.0f;\n                for (uint64_t d = 0; d < D; ++d) {\n                    const float v = x[base + d];\n                    sum_sq += v * v;\n                }\n\n                const float mean_sq = sum_sq / (float)D;\n                const float inv_rms = 1.0f / sqrtf(mean_sq + 1.0e-6f);\n\n                for (uint64_t i = 0; i < half; ++i) {\n                    const float x0 = x[base + i];\n                    const float x1 = x[base + i + half];\n\n                    const float n0 = (x0 * inv_rms) * w[i];\n                    const float n1 = (x1 * inv_rms) * w[i + half];\n\n                    const float c = cos_data[rope_base + i];\n                    const float sn = sin_data[rope_base + i];\n\n                    y[base + i] = n0 * c - n1 * sn;\n                    y[base + i + half] = n1 * c + n0 * sn;\n                }\n            }\n        }\n    }\n}\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const AmebenchTensor *q = &inputs[0];\n    const AmebenchTensor *k = &inputs[1];\n    const AmebenchTensor *q_weight = &inputs[2];\n    const AmebenchTensor *k_weight = &inputs[3];\n    const AmebenchTensor *cos_t = &inputs[4];\n    const AmebenchTensor *sin_t = &inputs[5];\n    const AmebenchTensor *positions = &inputs[6];\n\n    AmebenchTensor *q_out = &outputs[0];\n    AmebenchTensor *k_out = &outputs[1];\n\n    amebench_process_qk(q, q_weight, cos_t, sin_t, positions, q_out);\n    amebench_process_qk(k, k_weight, cos_t, sin_t, positions, k_out);\n}",
+          "role": "assistant",
+          "reasoning_content": "We need output exactly C source no prose. Need implement general path runtime shapes. Need understand contract.\n\nInputs order:\n0 q shape [B?, S?, Hq=4, D=8] bf16 stored float32 containers? ABI says bfloat16 represented by quantized values in float32 containers. itemsize maybe 4? Need read as float* likely. \"bfloat16 uses RNE-quantized values stored in float32 containers.\" So input data float* values already bf16 quantized. q_weight etc. positions int32. cos/sin float32. Outputs float32.\n\nNeed general valid shapes. q shape likely [B,S,Hq,D], k [B,S,Hk,D], weights [D], cos/sin [max_pos?, D/2], positions [B,S]. Need independent per-head RMSNorm over D, then RoPE rotate_half pairs (i, i+D/2). Need exact FP32 reduction. eps 1e-6. BF16 inputs and weights quantized already. Need maybe quantize? Inputs are already quantized values in float containers. Outputs FP32. Need honor accumulation. RMSNorm: mean square = sum x^2 / D in FP32, rsqrt(mean+eps), normalized x * inv_rms * weight. Then RoPE: rotate_half(x) = [-x2, x1] where split half. q_embed = x*cos + rotate_half(x)*sin. cos/sin shape [positions range, D/2]. For each pair i in [0,D/2): out[i] = norm[i]*cos[pos,i] - norm[i+D/2]*sin[pos,i]; out[i+D/2] = norm[i+D/2]*cos[pos,i] + norm[i]*sin[pos,i]. Need check rotate_half convention. Standard rotate_half(x) = cat(-x[..., half:], x[..., :half]); q*cos + rotate_half(q)*sin. Yes.\n\nNeed positions[b,s] indexes cos/sin. General shapes. Need infer B,S from q ndim 4. k same B,S maybe heads differ. q_weight D, k_weight D. cos/sin shape [P, D/2]? Could D maybe even. positions shape [B,S]. Need runtime. Outputs shapes same q/k but float32. Need not hardcode. Need handle D maybe even. RoPE rotate-half requires even. Could general D. Need maybe q/k ndim 4. Use shape arrays. Need avoid assumptions? Contract says general path for other valid shapes. We can derive B=q.shape[0], S=q.shape[1], Hq=q.shape[2], D=q.shape[3]. K shape [B,S,Hk,D]. positions [B,S]. cos shape [P, D/2]. weights [D]. Outputs same shapes. Need maybe q/k could have different D? Contract says same head_dim likely. Use q D and k D maybe check. No need validation.\n\nPrecision: \"Q/K and separate norm weights are BF16; each head reduces exactly head_dim in FP32 with eps=1e-6; RoPE uses FP32 cos/sin and rotate-half pairs (i,i+D/2), then emits FP32 Q and K.\" Inputs stored as float32 containers with bf16 quantized values. So read float. Accumulate FP32. Need maybe use double? No, FP32. C float operations on riscv64 scalar may be IEEE single. Compiler could contract FMA? Tolerance 1e-5 rtol 1e-6 atol. FMA differences tiny. But \"exactly head_dim in FP32\" means sum in float. Use float sum. Need rsqrt? sqrtf then division or 1/sqrtf. Oracle likely torch rsqrt? Tolerance enough. Could use 1.0f / sqrtf(mean + eps). Need ensure eps float 1e-6f.\n\nPotential issue BF16 quantization of weights/input? ABI says bfloat16 represented by quantized values in float32 containers. So no conversion needed. But maybe itemsize? Header says itemsize bytes per element. For bf16 represented by quantized values in float32 containers, likely itemsize 4. Read float*. Good.\n\nNeed output exactly one complete C source. Include amebench_abi.h, math.h, stdint.h maybe. Export void amebench_kernel. No main.\n\nNeed consider aliasing? Outputs separate. We can write directly. Need deterministic.\n\nLet's think hidden offsets positions. positions int32 can be arbitrary within cos rows. Use int32_t pos = positions[b*S+s]; index cos[pos * half + i]. Need not physical cache address. Good.\n\nGeneral shapes: q ndim maybe 4. Could support arbitrary leading dims? Contract shapes 4D. \"Use runtime tensor shapes and implement a general path for other valid shapes.\" Could mean other valid shapes with same rank? likely. We can derive B,S,H,D. Maybe positions shape [B,S]. Could support q ndim >=? But contract fixed rank 4. General path for other valid shapes means not hardcode 2,3,4,8. We'll use runtime.\n\nNeed maybe q and k have different head counts. Yes q H=4, k H=2. Process separately.\n\nCould write helper process_tensor(const AmebenchTensor *in, const AmebenchTensor *weight, const AmebenchTensor *cos, const AmebenchTensor *sin, const AmebenchTensor *positions, AmebenchTensor *out, int B, int S, int H, int D). Need read shape. Use uint64_t. positions int32. cos/sin float. weight float. Input float. Output float.\n\nNeed maybe D odd? rotate_half requires even. Valid shapes likely even. Could handle odd? rotate-half pairs (i,i+D/2) implies D even. If odd, half = D/2 and last? Not valid. We can assume even. But general path maybe D even. Could guard? No need. Could process half = D/2. If D odd, last element? Not valid. Could still process half pairs and leave? Better not.\n\nNeed ensure no VLA huge? Could avoid temp arrays by two passes? RMSNorm needs inv_rms then RoPE. We can compute sum over head, then for each pair compute normalized values and output. No temp needed. For each head:\nsum = 0; for d 0..D-1 sum += x[d]*x[d]; inv = 1/sqrtf(sum/D + eps). Then for i 0..half-1:\na = x[i] * inv * w[i]; b = x[i+half] * inv * w[i+half]; c=cos[pos*half+i], s=sin...\nout[i] = a*c - b*s; out[i+half] = b*c + a*s.\nThis computes normalized values on fly. Need order of multiplication? RMSNorm: x * rsqrt * weight. Could be (x * inv) * weight. Oracle maybe x * rsqrt * weight. Fine. Need maybe weight BF16 quantized. Already.\n\nBut \"each head reduces exactly head_dim in FP32\" sum order? Sequential d. Oracle maybe torch sum reduction order? Tolerance. Hidden maybe exact? Tolerance 1e-5. Fine.\n\nPotential issue output q_out/k_out shapes and data. Need use outputs[0], outputs[1]. Inputs order as YAML: q, k, q_weight, k_weight, cos, sin, positions. Outputs q_out, k_out. Good.\n\nNeed maybe use restrict? Not necessary. Could use const float*. Need cast void* to float*. C source.\n\nLet's consider if bfloat16 input containers might be uint16? Header says \"bfloat16 is represented by quantized values in float32 containers, matching the Python oracle.\" So float. Good.\n\nNeed maybe include stddef? stdint via header. math.h. Use uint64_t.\n\nLet's formulate code.\n\nPotential compiler flags? riscv64, static. math sqrtf available. Could use __builtin_sqrtf? sqrtf. Need link libm? \"Standard C library and libm functions are available.\" Good.\n\nNeed maybe avoid `-ffast-math`? no.\n\nLet's think about general shapes and positions. q shape [B,S,Hq,D]. k shape [B,S,Hk,D]. positions [B,S]. cos/sin [P, half]. We can derive B = q.shape[0], S = q.shape[1], D = q.shape[3]. For k, Hk = k.shape[2]. Could k D differ? Use D from q; but process k with its own D? Contract same D. To be robust, process each with its own D and cos half? cos shape[1] = D/2. But positions same. If q/k D same. Could helper derive D from in->shape[3], H from shape[2], B/S from shape[0/1]. cos half = cos->shape[1]. Use D. For q and k separately. But positions indexing uses S from q? positions shape [B,S]. If k same B,S. Use in shape. Good.\n\nNeed maybe q/k rank 4. Use shape[0..3]. If rank maybe 3? Contract 4. General path maybe not. Could support rank 4 only. \"other valid shapes\" likely same rank. Fine.\n\nCould support arbitrary leading dims? positions shape [B,S] fixed. No.\n\nLet's ensure no hardcode eps? eps parameter fixed 1e-6. Use 1.0e-6f. Good.\n\nNeed maybe `const float *x = (const float *)in->data;` etc. `float *y = (float *)out->data;`. positions `const int32_t *pos = (const int32_t *)positions->data;`.\n\nIndexing: head base = ((b*S + s)*H + h)*D. pos index = b*S+s. cos base = (size_t)pos[bs] * half. Need pos nonnegative. Use int32_t p. Cast to size_t. If negative invalid. Could use int64? no.\n\nNeed maybe cos/sin shape [7,4] and positions values 0..6. Good.\n\nLet's write helper:\n\nstatic void process_qk(const AmebenchTensor *in, const AmebenchTensor *weight, const AmebenchTensor *cos_t, const AmebenchTensor *sin_t, const AmebenchTensor *positions, AmebenchTensor *out) {\n    uint64_t B = in->shape[0];\n    uint64_t S = in->shape[1];\n    uint64_t H = in->shape[2];\n    uint64_t D = in->shape[3];\n    uint64_t half = D / 2;\n    const float *x = ...\n    ...\n    for (uint64_t b=0; b<B; ++b) {\n      for (uint64_t s=0; s<S; ++s) {\n        uint64_t bs = b*S+s;\n        int32_t p = pos[bs];\n        uint64_t csbase = (uint64_t)p * half;\n        for (uint64_t h=0; h<H; ++h) {\n          uint64_t base = (bs*H + h)*D;\n          float sum = 0.0f;\n          for (uint64_t d=0; d<D; ++d) {\n             float v = x[base+d];\n             sum += v*v;\n          }\n          float inv = 1.0f / sqrtf(sum / (float)D + 1.0e-6f);\n          for (uint64_t i=0; i<half; ++i) {\n             float a = (x[base+i] * inv) * w[i];\n             float bval = (x[base+i+half] * inv) * w[i+half];\n             float c = cos_t[csbase+i];\n             float sn = sin_t[csbase+i];\n             y[base+i] = a*c - bval*sn;\n             y[base+i+half] = bval*c + a*sn;\n          }\n        }\n      }\n    }\n}\n\nNeed if D odd? Could maybe handle last element? rotate_half pairs only half. For odd D, rotate_half split floor? Standard rotate_half uses half = D/2 and cat(-x[..., half:], x[..., :half]) would lengths differ if odd, invalid. So D even. Could maybe if D odd, process? Not needed. But to avoid uninitialized output if odd, could handle? Not valid. Maybe add fallback for odd? Not necessary. But \"general path for other valid shapes\" valid requires even.\n\nPotential issue `sum / (float)D` where D uint64_t cast. Fine.\n\nNeed maybe use `sqrtf` and `1.0f / sqrtf`. Could use `rsqrt`? no.\n\nNeed maybe BF16 RNE quantization? Wait \"bfloat16 uses RNE-quantized values stored in float32 containers.\" Inputs are already quantized. But what about outputs? Outputs float32. No quantization. Weights already quantized. Good.\n\nLet's think if q_weight/k_weight shape [8] and dtype bfloat16. Stored float. Good.\n\nNeed maybe `itemsize` not used. Fine.\n\nCould there be issue with `float` operations promoted? In C, float * float yields float? Actually usual arithmetic conversions: float operands are not promoted to double except variadic? In C, float arithmetic is performed in float? C standard says float may be evaluated as float; usual arithmetic conversions: if both float, result float. Yes. `sum / (float)D` float. `sqrtf` float. Good.\n\nNeed maybe compiler uses FMA contraction for `a*c - bval*sn`; could differ. Tolerance. If want exact no FMA? Not needed. But \"honor declared accumulation and intermediate precision\" FMA is still FP32. Fine.\n\nNeed maybe output deterministic. Yes.\n\nNeed return exactly source. No markdown. Let's ensure no prose. Could include comments? Fine. Need maybe no `main`. Good.\n\nLet's consider if `amebench_kernel` signature uses `const AmebenchTensor *inputs, AmebenchTensor *outputs`. Yes.\n\nLet's produce. But before final, let's deeply consider potential hidden pitfalls.\n\nThe task is \"honest RISC-V C operator kernel\" maybe they expect no cheating. We implement. Need maybe use runtime tensor shapes. Good.\n\nCould there be a requirement to quantize BF16 inputs? The ABI says \"bfloat16 is represented by quantized values in float32 containers, matching the Python oracle.\" So the runner likely passes float arrays whose values are already bf16-rounded. We should not re-quantize. If we did, same values. But no need. Weights too. Good.\n\nWhat about `q` and `k` shapes: q [2,3,4,8], k [2,3,2,8]. B=2, S=3. positions [2,3]. cos [7,4]. Good.\n\nRMSNorm per head: mean over D. `sum += v*v`. Then `inv = 1/sqrt(sum/D + eps)`. Then normalized = x * inv * weight. Then RoPE. Good.\n\nRoPE rotate_half: For pair (i, i+D/2), standard:\nx1 = x[..., :D/2], x2 = x[..., D/2:]\nrotate_half = cat(-x2, x1)\nout = x*cos + rotate_half*sin\nout[:half] = x1*cos - x2*sin\nout[half:] = x2*cos + x1*sin\nYes.\n\nCos/sin shape [7,4] where 4 = D/2. positions indexes row. Good.\n\nNeed maybe cos/sin are float32. Read float. Good.\n\nPotential issue `positions` dtype int32. Read int32_t. Good.\n\nPotential issue output shapes maybe q_out and k_out have same shape as q/k. We use out->data. Good.\n\nPotential issue if `out` aliases input? Contract says do not alias outputs to inputs. Runner likely separate. We don't alias. Good.\n\nPotential issue if `q` and `k` share data? no.\n\nPotential issue if `B*S*H*D` overflow? uint64_t. Fine.\n\nPotential issue if `D` is 0? invalid. half 0. no.\n\nPotential issue if `cos`/`sin` shape maybe [max_pos, D/2] and positions can be negative? no.\n\nPotential issue if `positions` shape [B,S] but q shape [B,S,H,D]. We use bs = b*S+s. Good.\n\nPotential issue if q and k have different B/S? Contract same. Helper uses in shape. positions shape same. Good.\n\nPotential issue if q and k have different D? Helper uses in D and cos half. If k D differs, cos half maybe q half. But contract same. Fine.\n\nPotential issue if `weight` shape [D] but maybe weight is bf16 stored float. Good.\n\nPotential issue if `D` odd. Could add a fallback to process last element? But rotate_half invalid. Maybe hidden tests only even. The contract says rotate-half pairs (i,i+D/2), so D even. Good.\n\nPotential issue if `D` is not 8 but e.g. 16. half=8. cos shape [P,8]. Good.\n\nPotential issue if `H` is 0. loops no. Fine.\n\nPotential issue if `B` or `S` 0. loops no. Fine.\n\nPotential issue if `positions` values exceed cos rows. Valid input. no.\n\nPotential issue if `cos`/`sin` are contiguous. yes.\n\nPotential issue if `q_weight` and `k_weight` are separate. yes.\n\nPotential issue if `eps` is 1e-6 double? Use 1.0e-6f. Good.\n\nPotential issue if `sum / (float)D` vs `sum * (1.0f / D)`. Oracle maybe mean = sum / D. Use division. Good.\n\nPotential issue if `sqrtf` vs `rsqrtf`. Tolerance. Good.\n\nPotential issue if `1.0f / sqrtf` vs `sqrtf` then division. Good.\n\nPotential issue if `sum` accumulation order. Sequential. Good.\n\nPotential issue if compiler auto-vectorizes and changes reduction order? With -O2 maybe vectorization? RISC-V scalar C, compiler may vectorize if RVV enabled? It could reassociate only with fast-math, not default. So sequential. Good.\n\nPotential issue if `float` is 32-bit on riscv64. yes.\n\nPotential issue if `int32_t` from stdint included by header. yes.\n\nPotential issue if `size_t` not included? We use uint64_t. No size_t. Good.\n\nPotential issue if `sqrtf` declaration from math.h. include.\n\nPotential issue if `NULL` not used. Good.\n\nLet's maybe include `#include <math.h>` and `#include \"amebench_abi.h\"`. Header includes stdint. Good.\n\nNeed maybe `static` helper before kernel. Good.\n\nLet's final with code. Ensure no markdown."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 4959,
+      "prompt_tokens": 986,
+      "total_tokens": 5945,
+      "completion_tokens_details": {
+        "reasoning_tokens": 4153
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 856
+      },
+      "cost": 0.00749367,
+      "cost_details": {
+        "uncached_input": 4.875e-05,
+        "cache_read": 6.4199999999999995e-06,
+        "cache_write": 0.0,
+        "output": 0.0074385
+      }
+    }
+  },
+  "elapsed_seconds": 12.703442417026963,
+  "finished_at": "2026-12-25T03:00:53.097991+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "qk_rmsnorm_rope",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0074936700",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.c",
+      "--task",
+      "qk_rmsnorm_rope",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T03:00:53.099874+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.6274705419782549,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 10463,\n  \"instret\": 10471,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.c\",\n  \"max_abs_error\": 4.76837158203125e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=4.76837e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[1, 4, 4, 8], [1, 4, 2, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"qk_rmsnorm_rope\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 10463,
+    "instret": 10471,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.c",
+    "max_abs_error": 4.76837158203125e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=4.76837e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[1, 4, 4, 8], [1, 4, 2, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "qk_rmsnorm_rope",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "qk_rmsnorm_rope",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 986,
+    "completion_tokens": 4959,
+    "total_tokens": 5945,
+    "cached_prompt_tokens": 856,
+    "gateway_elapsed_seconds": 12.703442417026963,
+    "bench_elapsed_seconds": 0.6274705419782549,
+    "estimated_cost_usd": 0.00749367,
+    "gateway_reported_cost_usd": 0.00749367,
+    "validated": true,
+    "cycles": 10463,
+    "instret": 10471,
+    "max_abs_error": 4.76837158203125e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/qk_rmsnorm_rope/repeat_2.log",
+    "repeat": 2
+  }
+}

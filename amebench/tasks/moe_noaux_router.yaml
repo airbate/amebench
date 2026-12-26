@@ -1,0 +1,27 @@
+name: moe_noaux_router
+op: moe_noaux_router
+description: DeepSeek-style sigmoid no-auxiliary-loss router with grouped top-2 scores and deterministic ties
+track: general
+parameters: {groups: 8, selected_groups: 4, top_k: 8, group_top: 2, route_scale: 2.5, tie_policy: lowest_expert_or_group_index_first}
+inputs:
+  - {name: logits, shape: [3, 32], dtype: float32}
+  - {name: bias, shape: [32], dtype: float32}
+outputs:
+  - {name: expert_indices, shape: [3, 8], dtype: int32}
+  - {name: expert_weights, shape: [3, 8], dtype: float32}
+hidden_tests:
+  - {seed: 5501, distribution: normal, shapes: {logits: [2, 32], bias: [32]}}
+  - {seed: 5502, distribution: scale_3, shapes: {logits: [5, 16], bias: [16]}}
+  - {seed: 5503, distribution: scale_0_01, shapes: {logits: [1, 32], bias: [32]}, pattern: router_ties}
+  - {seed: 5504, distribution: negative, shapes: {logits: [4, 64], bias: [64]}}
+  - {seed: 5505, distribution: normal, shapes: {logits: [2, 32], bias: [32]}, pattern: biased_weights}
+precision_test: {seed: 9551, shapes: {logits: [3, 32], bias: [32]}}
+precision_lock: "Logits/bias are FP32; sigmoid and selection arithmetic are FP32-or-higher. Bias affects selection only. Each group score is its two largest biased scores; select 4 groups, then 8 experts by biased score. Output order is descending biased score with lowest-index tie-break at every stage. Weights gather original sigmoid scores, normalize over selected experts, multiply 2.5, and emit FP32; zero sums remain zero."
+real_model_workload: {model: DeepSeek-V3, operation: noaux_tc_grouped_router, full_model_shape: "logits[128,256], bias[256], indices/weights[128,8]", qemu_proxy_shape: "logits[3,32], bias[32], same 8/4/8 routing parameters", qemu_proxy_case: {seed: 15501, distribution: normal, shapes: {logits: [3, 32], bias: [32]}}, full_status: not_run_w10a, proxy_status: passed_w10b_qemu, source_refs: [deepseek_v3_config, deepseek_v3_inference, deepseek_v3_report]}
+tolerances:
+  int32: {rtol: 0.0, atol: 0.0}
+  float32: {rtol: 1.0e-6, atol: 1.0e-7}
+precision_tolerance:
+  expert_indices: {rtol: 0.0, atol: 0.0}
+  expert_weights: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Indices are exact including ties; weights use tight FP32 tolerance because the oracle performs the same scalar sigmoid/normalization sequence in FP64."

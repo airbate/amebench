@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-23T10:59:01.876652+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: flash_mla\nop: flash_mla\ndescription: Latent-attention shape variant with distinct value width\ninputs:\n- name: q\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\n- name: k\n  shape:\n  - 1\n  - 2\n  - 4\n  - 8\n  dtype: float32\n- name: v\n  shape:\n  - 1\n  - 2\n  - 4\n  - 4\n  dtype: float32\noutputs:\n- name: out\n  shape:\n  - 1\n  - 2\n  - 4\n  - 4\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-9c9ea993",
+    "created": 1798023542,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\n\ndef kernel(q, k, v):\n    q = np.asarray(q, dtype=np.float64)\n    k = np.asarray(k, dtype=np.float64)\n    v = np.asarray(v, dtype=np.float64)\n\n    scale = 1.0 / np.sqrt(q.shape[-1])\n    scores = np.matmul(q, np.swapaxes(k, -1, -2)) * scale\n\n    scores = scores - np.max(scores, axis=-1, keepdims=True)\n    weights = np.exp(scores)\n    weights /= np.sum(weights, axis=-1, keepdims=True)\n\n    out = np.matmul(weights, v)\n    return out.astype(np.float32)",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly one complete Python source file no prose. Should infer flash_mla semantics. Should implement general CPU operator latent-attention shape variant distinct value width. Inputs q,k shape [1,2,4,8], v [1,2,4,4], out [1,2,4,4]. Likely attention softmax(q @ k^T / sqrt(d)) @ v. Should consider flash_mla perhaps multi-head latent attention? Shapes batch heads seq dim. q,k same, v last width distinct. Standard scaled dot product attention. Should honest general path other valid shapes. Use numpy, float32 accumulation or higher. Should have tolerance. Implement kernel(q,k,v): validate? General shapes. Compute scores matmul q and swapaxes k, scale 1/sqrt(q.shape[-1]), softmax stable, matmul v. Return float32. Should be careful numerical tolerance 1e-5,1e-6. np.matmul float32 accum float32. Oracle likely PyTorch F.scaled_dot_product_attention or flash MLA semantics. Could be q [B,H,S,D], k [B,H,S,D], v [B,H,S,Dv]. Output. Softmax. Use float64 accumulation? Contract says float32 or higher. Float64 yields close. Return np float32. Should avoid mutating. Could simply:\n\nimport numpy as np\ndef kernel(q,k,v):\n q=np.asarray(q);...\n if q.ndim... general path perhaps support arbitrary batch dims and broadcasting? Valid shapes likely 4D. scale = 1/np.sqrt(q.shape[-1])\n scores=np.matmul(q.astype(np.float64), np.swapaxes(k.astype(np.float64),-1,-2))*scale\n scores -= max\n weights=np.exp...\n out=np.matmul(weights,v.astype(np.float64))/sum? Better softmax then matmul.\n return out.astype(np.float32)\n\nPotential issue expected flash_mla could be different: Multi-head Latent Attention decoupled? Public task likely generated simple operator. Name flash_mla description latent-attention shape variant with distinct value width. Standard attention. Should have no overengineering. Could use float32 to match. Tolerance enough. Empty sequence? General valid shapes likely nonzero. Handle zero head dim? Not needed. Should output new array. Ensure contiguous? no.\n\nCould implement stable softmax in float64. If q etc bfloat16 stored float32, fine. Return declared dtype float32. General path other valid shapes: support broadcasting batch dimensions? np.matmul does. v shape same leading. q,k,v 4D. Scale based on q last dim. Distinct value width naturally.\n\nPotential causal mask? Flash MLA usually in flashinfer? \"flash_mla\" likely benchmark tasks include flash_attention variants. Should determine if attention includes causal? q,k,v all same seq 4 so output standard. Description only latent-attention shape variant with distinct value width. No mask mentioned. Standard non-causal.\n\nCould avoid validation to keep simple. Use float32 accumulation? np.matmul float64 if cast. Differences tiny. Softmax max etc. Return np.asarray(out,dtype=np.float32). If inputs float32. General dtype? declared float32. Good.\n\nOne nuance NumPy 2? np.result_type. Just cast.\n\nShould have exactly source. Could include docstring? Fine. No prose outside. I should deliver concise robust code. Perhaps use float32 for score and exp to mimic oracle. Float64 more accurate and tolerances. If large values, stable. Denominator. Use scores = np.matmul(q64, swap k64) * (1/sqrt). m = np.max(scores,axis=-1,keepdims=True); e=np.exp(scores-m); p=e/np.sum(e,...); result=np.matmul(p,v64). Return result.astype(np.float32, copy=False). This is new array because matmul. If weird zero size, max fails. Valid attention shapes nonzero. Could handle D=0 scale invalid. Not needed.\n\nShould I ensure no input views returned: yes.\n\nPotential output dtype if q bfloat16 container float32. yes.\n\nNo imports beyond numpy. Respond."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1005,
+      "prompt_tokens": 516,
+      "total_tokens": 1521,
+      "completion_tokens_details": {
+        "reasoning_tokens": 849
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.027704999999999997,
+      "cost_details": {
+        "uncached_input": 0.00258,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.025124999999999998
+      }
+    }
+  },
+  "elapsed_seconds": 3.2986816659977194,
+  "finished_at": "2026-12-23T10:59:05.175348+00:00",
+  "run_label": "full_repeat_1",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "estimated_cost_usd": "0.0277050",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_mla/repeat_1.py",
+      "--task",
+      "flash_mla",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T10:59:05.177069+00:00",
+    "elapsed_seconds": 0.14725299997371621,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            3,\n            5,\n            6\n          ],\n          \"atol\": 1e-06,\n          \"case\": 0,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            3,\n            5,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1401\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            1,\n            3,\n            2\n          ],\n          \"atol\": 1e-06,\n          \"case\": 1,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            2,\n            1,\n            3,\n            2\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1402\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            2,\n            7,\n            4\n          ],\n          \"atol\": 1e-06,\n          \"case\": 2,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            2,\n            7,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1403\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            1,\n            1,\n            6,\n            8\n          ],\n          \"atol\": 1e-06,\n          \"case\": 3,\n          \"expected_dtype\": \"float32\",\n          \"expected_shape\": [\n            1,\n            1,\n            6,\n            8\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 1e-05,\n          \"seed\": 1404\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 1401\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 1402\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 1403\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 1404\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        1,\n        2,\n        4,\n        4\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"float32\",\n      \"expected_shape\": [\n        1,\n        2,\n        4,\n        4\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__kimi-k3p1-pro-ultrafast/flash_mla/repeat_1.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/kimi-k3p1-pro-ultrafast\"\n  },\n  \"task\": \"flash_mla\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

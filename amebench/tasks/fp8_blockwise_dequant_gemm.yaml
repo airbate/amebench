@@ -1,0 +1,24 @@
+name: fp8_blockwise_dequant_gemm
+op: fp8_blockwise_dequant_gemm
+description: Software E4M3FN decode and two-dimensional 128x128 block-scale dequantization followed by GEMM
+track: general
+parameters: {fp8_format: E4M3FN, exponent_bias: 7, block_size: 128, nan_encodings: [127, 255], legal_inputs: finite_only}
+inputs:
+  - {name: a, shape: [3, 130], dtype: uint8}
+  - {name: b, shape: [130, 5], dtype: uint8}
+  - {name: a_scales, shape: [1, 2], dtype: float32}
+  - {name: b_scales, shape: [2, 1], dtype: float32}
+outputs:
+  - {name: out, shape: [3, 5], dtype: float32}
+hidden_tests:
+  - {seed: 5401, distribution: normal, shapes: {a: [2, 3], b: [3, 5], a_scales: [1, 1], b_scales: [1, 1]}, pattern: fp8_specials}
+  - {seed: 5402, distribution: scale_3, shapes: {a: [129, 130], b: [130, 3], a_scales: [2, 2], b_scales: [2, 1]}}
+  - {seed: 5403, distribution: scale_0_01, shapes: {a: [3, 257], b: [257, 130], a_scales: [1, 3], b_scales: [3, 2]}, pattern: fp8_specials}
+  - {seed: 5404, distribution: negative, shapes: {a: [130, 128], b: [128, 129], a_scales: [2, 1], b_scales: [1, 2]}}
+precision_test: {seed: 9541, shapes: {a: [2, 130], b: [130, 4], a_scales: [1, 2], b_scales: [2, 1]}}
+precision_lock: "A/B bytes are E4M3FN (bias 7, subnormal=mantissa*2^-9, 0x7f/0xff NaN and excluded from legal inputs). Positive FP32 scales are indexed [floor(row/128),floor(col/128)] for each operand. Decode and scale before FP32 GEMM accumulation; output FP32. Oracle uses FP64 for an independent bound."
+real_model_workload: {model: DeepSeek-V3, operation: dense_FFN_blockwise_FP8_GEMM, full_model_shape: "a[128,7168] x b[7168,18432], scale blocks 128x128", qemu_proxy_shape: "a[2,130] x b[130,5], preserving a K tail", qemu_proxy_case: {seed: 15401, distribution: normal, shapes: {a: [2, 130], b: [130, 5], a_scales: [1, 2], b_scales: [2, 1]}, pattern: fp8_specials}, full_status: not_run_w10a_resource_bound, proxy_status: passed_w10b_qemu, source_refs: [deepseek_v3_config, deepseek_v3_report]}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Exact software decode plus existing BF16 GEMM tolerance; special bytes and non-integral block tails are mandatory cases."

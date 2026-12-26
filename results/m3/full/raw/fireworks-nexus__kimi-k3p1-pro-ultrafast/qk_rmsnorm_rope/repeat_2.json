@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:55:58.948281+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: qk_rmsnorm_rope\nop: qk_rmsnorm_rope\ndescription: Independent per-head Q/K RMSNorm followed by position-indexed rotate-half\n  RoPE\ntrack: general\nparameters:\n  eps: 1.0e-06\n  rotation: rotate_half\n  tie_policy: not_applicable\ninputs:\n- name: q\n  shape:\n  - 2\n  - 3\n  - 4\n  - 8\n  dtype: bfloat16\n- name: k\n  shape:\n  - 2\n  - 3\n  - 2\n  - 8\n  dtype: bfloat16\n- name: q_weight\n  shape:\n  - 8\n  dtype: bfloat16\n- name: k_weight\n  shape:\n  - 8\n  dtype: bfloat16\n- name: cos\n  shape:\n  - 7\n  - 4\n  dtype: float32\n- name: sin\n  shape:\n  - 7\n  - 4\n  dtype: float32\n- name: positions\n  shape:\n  - 2\n  - 3\n  dtype: int32\noutputs:\n- name: q_out\n  shape:\n  - 2\n  - 3\n  - 4\n  - 8\n  dtype: float32\n- name: k_out\n  shape:\n  - 2\n  - 3\n  - 2\n  - 8\n  dtype: float32\ntolerances:\n  float32:\n    rtol: 1.0e-05\n    atol: 1.0e-06\nprecision_lock: Q/K and separate norm weights are BF16; each head reduces exactly\n  head_dim in FP32 with eps=1e-6; RoPE uses FP32 cos/sin and rotate-half pairs (i,i+D/2),\n  then emits FP32 Q and K. positions[b,s] indexes cos/sin and is not a physical cache\n  address.\ntolerance_basis: Same reduction policy as rms_norm and rope; exact integer position\n  mapping is checked separately by hidden offsets.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-a49e482b",
+    "created": 1798167359,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\n#include <math.h>\n#include <stddef.h>\n#include <stdint.h>\n\nstatic void norm_rope(const float *src,\n                      const float *weight,\n                      const float *cos_table,\n                      const float *sin_table,\n                      const int32_t *positions,\n                      float *dst,\n                      size_t batch,\n                      size_t seq,\n                      size_t heads,\n                      size_t head_dim)\n{\n    const size_t half = head_dim / 2;\n    const float eps = 1.0e-6f;\n\n    for (size_t b = 0; b < batch; ++b) {\n        for (size_t s = 0; s < seq; ++s) {\n            const size_t position = (size_t)positions[b * seq + s];\n            const float *cos_row = cos_table + position * half;\n            const float *sin_row = sin_table + position * half;\n\n            for (size_t h = 0; h < heads; ++h) {\n                const size_t base = ((b * seq + s) * heads + h) * head_dim;\n                const float *x = src + base;\n                float *out = dst + base;\n\n                float sum_sq = 0.0f;\n                for (size_t d = 0; d < head_dim; ++d) {\n                    const float v = x[d];\n                    sum_sq += v * v;\n                }\n\n                const float mean_sq = sum_sq / (float)head_dim;\n                const float inv_rms = 1.0f / sqrtf(mean_sq + eps);\n\n                for (size_t i = 0; i < half; ++i) {\n                    const size_t j = i + half;\n                    const float x0 = x[i] * inv_rms * weight[i];\n                    const float x1 = x[j] * inv_rms * weight[j];\n                    const float c = cos_row[i];\n                    const float sn = sin_row[i];\n\n                    out[i] = x0 * c - x1 * sn;\n                    out[j] = x1 * c + x0 * sn;\n                }\n            }\n        }\n    }\n}\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const AmebenchTensor *q = &inputs[0];\n    const AmebenchTensor *k = &inputs[1];\n    const AmebenchTensor *q_weight = &inputs[2];\n    const AmebenchTensor *k_weight = &inputs[3];\n    const AmebenchTensor *cos_table = &inputs[4];\n    const AmebenchTensor *sin_table = &inputs[5];\n    const AmebenchTensor *positions = &inputs[6];\n\n    const size_t batch = (size_t)q->shape[0];\n    const size_t seq = (size_t)q->shape[1];\n    const size_t q_heads = (size_t)q->shape[2];\n    const size_t head_dim = (size_t)q->shape[3];\n    const size_t k_heads = (size_t)k->shape[2];\n\n    norm_rope((const float *)q->data,\n              (const float *)q_weight->data,\n              (const float *)cos_table->data,\n              (const float *)sin_table->data,\n              (const int32_t *)positions->data,\n              (float *)outputs[0].data,\n              batch, seq, q_heads, head_dim);\n\n    norm_rope((const float *)k->data,\n              (const float *)k_weight->data,\n              (const float *)cos_table->data,\n              (const float *)sin_table->data,\n              (const int32_t *)positions->data,\n              (float *)outputs[1].data,\n              batch, seq, k_heads, head_dim);\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should reason implementation general shapes. Should understand op. Inputs q B,S,Hq,D bf16 float containers, k B,S,Hk,D, weights D, cos maxpos,D/2 float, sin, positions B,S int32. Outputs q/k float. Per head RMSNorm: x float bf16 quantized already. sum x*x FP32 exactly head_dim, mean + eps, rsqrt, y = x * inv_rms * weight (bf16 value float). Then RoPE rotate half pairs i,i+D/2: out first = y_i*cos[pos][i] - y_{i+D/2}*sin[pos][i], second = y_{i+D/2}*cos + y_i*sin. Should have accumulation precision. Scalar float operations compiler may contract? RISC-V no FMA unless flags? Could use sqrtf. inv = 1.0f / sqrtf(mean + eps). Oracle likely torch rsqrt. Tolerance 1e-5. Fine.\n\nGeneral path other valid shapes. D even, cos second dim D/2. positions int32. Should have no hardcode. Use runtime shapes. q ndim 4 etc. B,S,H,D. k H. weights. outputs. Indexing size_t or uint64. Include stdint, math,stddef. Could helper process with pointers. Should honor FP32 reduction. C float sum each iteration. Compiler optimization default unknown, no fast math. Use float acc. x values float. weight float. Compute normalized array? Avoid allocation perhaps process each pair requires normalized x_i and x_j. Compute inv then for each i half: xi = q[...] etc, wi. n_i = xi * inv * qw[i], n_j similarly. Operation ordering matters tolerance not issue. Could do (x * weight) * inv vs x*inv*weight. RMS norm typical x * rsqrt * weight. Fine.\n\nPotential exact reduction policy: \"each head reduces exactly head_dim in FP32\" sum float. Use sum += v*v. Could compiler vectorize reassociate? no fast math. Fine.\n\nPositions may valid 0..cos shape[0]-1. Use int32_t pointer. cos index p*half. q output contiguous same. q/k independent.\n\nShould I use double? No, FP32. sqrtf returns float. 1.0f/sqrtf. eps 1e-6f.\n\nBF16 stored float32 containers, itemsize 4. No conversion needed. Outputs float. General path perhaps D runtime and cos dims. q/k D same. positions shape B,S. Could derive B=q shape[0], S=q shape[1], hq etc. k B/S same. cos shape[1] half. Use D/2. Weight arrays.\n\nOne complete source. Could helper norm_rope takes B,S,H,D, cos_rows perhaps not needed. Loop b,s,h. base=(((b*S+s)*H+h)*D). pos = positions[b*S+s]. table offset pos*half. For i 0..half-1. x0,x1. norm values. cosf variable name avoid cos function. out[base+i] etc.\n\nPotential q_weight/k_weight BF16. Good.\n\nNo dynamic allocation. Deterministic.\n\nShould I account negative positions? valid shapes positions valid. No need.\n\n\"honest\" likely avoid hacks. Straight.\n\nCould use size_t for indexing, include stddef.h. uint64_t dims cast. Position int32. p potentially int32, cast size_t. Fine.\n\nOne nuance RMSNorm reduction and multiplication: Oracle likely:\nvariance = x.float().pow(2).mean(-1, keepdim=True)\nx_normed = x * torch.rsqrt(variance + eps)\noutput = x_normed * weight\nthen rope. My sum sequential vs torch reduction slight differences within tolerance. D small public but general. Fine.\n\nCould use inv = 1.0f / sqrtf(ss / (float)D + 1e-6f). Rsqrt approximate? sqrtf accurate.\n\nNo main. Exactly code."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1677,
+      "prompt_tokens": 1008,
+      "total_tokens": 2685,
+      "completion_tokens_details": {
+        "reasoning_tokens": 854
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 1007
+      },
+      "cost": 0.0424335,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.0005034999999999999,
+        "cache_write": 0.0,
+        "output": 0.041925
+      }
+    }
+  },
+  "elapsed_seconds": 4.346049582993146,
+  "finished_at": "2026-12-25T02:56:03.294306+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "qk_rmsnorm_rope",
+  "repeat": 2,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0424335",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.c",
+      "--task",
+      "qk_rmsnorm_rope",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:56:03.296183+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.9391761670121923,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 12116,\n  \"instret\": 12133,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.c\",\n  \"max_abs_error\": 4.76837158203125e-07,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=4.76837e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[1, 4, 4, 8], [1, 4, 2, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"qk_rmsnorm_rope\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 12116,
+    "instret": 12133,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.c",
+    "max_abs_error": 4.76837158203125e-07,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=4.76837e-07). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[1, 4, 4, 8], [1, 4, 2, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "qk_rmsnorm_rope",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "qk_rmsnorm_rope",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 1008,
+    "completion_tokens": 1677,
+    "total_tokens": 2685,
+    "cached_prompt_tokens": 1007,
+    "gateway_elapsed_seconds": 4.346049582993146,
+    "bench_elapsed_seconds": 0.9391761670121923,
+    "estimated_cost_usd": 0.0424335,
+    "gateway_reported_cost_usd": 0.0424335,
+    "validated": true,
+    "cycles": 12116,
+    "instret": 12133,
+    "max_abs_error": 4.76837158203125e-07,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/qk_rmsnorm_rope/repeat_2.log",
+    "repeat": 2
+  }
+}

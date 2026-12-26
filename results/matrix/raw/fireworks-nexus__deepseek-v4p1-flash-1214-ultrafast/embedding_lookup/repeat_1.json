@@ -1,0 +1,85 @@
+{
+  "amebench_record_type": "matrix_raw",
+  "requested_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "started_at": "2026-12-23T11:03:50.258157+00:00",
+  "request": {
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest CPU operator kernel for the following public amebench task contract.\n\nname: embedding_lookup\nop: embedding_lookup\ndescription: Gather BF16 embedding rows using in-bounds Int32 token indices\ninputs:\n- name: table\n  shape:\n  - 11\n  - 8\n  dtype: bfloat16\n- name: indices\n  shape:\n  - 4\n  dtype: int32\noutputs:\n- name: out\n  shape:\n  - 4\n  - 8\n  dtype: bfloat16\ntolerances:\n  bfloat16:\n    rtol: 0.02\n    atol: 0.02\n\nSubmission contract:\n- Return exactly one complete Python source file, with no prose or Markdown fence.\n- Define kernel(*inputs). Inputs are NumPy arrays in the YAML order above.\n- Return one new NumPy-compatible array with the declared output shape and dtype.\n- This is the general track: implement a general path for other valid shapes; do not hard-code public shapes, seeds, answers, or distributions.\n- Do not mutate or return an input or a view of an input. Outputs must be deterministic and input-dependent.\n- bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\n- You may use NumPy and the Python standard library. Do not import or access amebench, its oracle, importlib, subprocess, pty, multiprocessing, files, network, or process-creation APIs.\n- Do not use dynamic __import__, os.system/os.exec*/os.spawn*, randomness, caching keyed by shapes/seeds, or precision reduction to evade tolerances.\n"
+      }
+    ],
+    "max_tokens": 8192,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-32895f5f",
+    "created": 1798023831,
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "import numpy as np\n\ndef kernel(*inputs):\n    table, indices = inputs\n    table = np.asarray(table)\n    indices = np.asarray(indices, dtype=np.int32)\n    out = np.take(table, indices, axis=0)\n    return np.array(out, dtype=np.float32, copy=True, order=\"C\")",
+          "role": "assistant",
+          "reasoning_content": "We need answer exactly Python source. Need implement embedding lookup general. Inputs table bf16 stored float32 containers? indices int32. Output declared bfloat16. Need understand NumPy-compatible array dtype. They say bfloat16 inputs are RNE-quantized values stored in float32 containers; return declared dtype. NumPy doesn't have bfloat16 standard. In these tasks likely return float32 array? \"Return one new NumPy-compatible array with declared output shape and dtype.\" But bfloat16 represented as float32 containers. Need likely output np.float32 with values RNE quantized to bf16? Let's parse contract: \"bfloat16 inputs are RNE-quantized values stored in float32 containers; use float32 or higher-precision accumulation and return the declared dtype.\" Since NumPy no bf16, declared dtype bfloat16 likely expected float32 container? In amebench CPU tasks, bfloat16 arrays are float32 containers quantized. Need return np.float32 array? They may compare dtype? \"NumPy-compatible array with declared output shape and dtype.\" Could use ml_dtypes? Not allowed? Only NumPy and stdlib. So must represent bf16 as float32 container. Need quantize output to bf16 RNE? Inputs already quantized. Embedding lookup is pure gather, no arithmetic. Output rows equal table rows, already bf16 quantized. So just gather and copy into new float32 array. Need general path for other valid shapes. Indices in-bounds Int32. Table shape maybe arbitrary [vocab, dim], indices arbitrary shape? Output shape indices.shape + table.shape[1:]? Contract public shape table 11x8, indices 4, out 4x8. General embedding lookup: table (V, ...), indices shape S, output S + table.shape[1:]. Need handle indices scalar? Inputs arrays. Need ensure no view, new array. Use np.take(table, indices, axis=0) returns new array? np.take returns new array, but maybe if indices? It returns copy. Could explicitly np.array(table[indices], dtype=np.float32, copy=True). Need avoid mutation. Indices int32. In-bounds guaranteed. General path. Return float32 container. Could maybe quantize to bf16? Since table values already RNE-quantized, gather preserves. If table could be float32 not quantized? Contract says bfloat16 inputs are RNE-quantized values stored in float32 containers. So no need. But output declared bfloat16; if returning float32 container, values should be bf16 quantized. Since gathered from table, yes. If table has arbitrary? It is bf16 input. Good.\n\nNeed exactly one complete Python source file no prose/fence. Code:\n\nimport numpy as np\n\ndef kernel(*inputs):\n    table, indices = inputs\n    table = np.asarray(table)\n    indices = np.asarray(indices, dtype=np.int32)\n    # General embedding lookup: gather along axis 0.\n    # np.take handles arbitrary index shape and table trailing dims.\n    out = np.take(table, indices, axis=0)\n    # Ensure new contiguous float32 array, not view.\n    out = np.array(out, dtype=np.float32, copy=True, order='C')\n    return out\n\nNeed maybe if table dtype float32. np.take returns maybe dtype same. Good. If indices shape scalar, output table.shape[1:]? np.take with scalar returns trailing dims. Contract output shape indices.shape + table.shape[1:]. For scalar indices, np.take returns table.shape[1:] (no leading dim), which matches indices.shape=() + trailing. Good.\n\nCould use table[indices] but np.take. Need no dynamic import. Fine.\n\nPotential issue: \"Return exactly one complete Python source file\" final should code only. Good.\n\nNeed consider if output dtype should be bfloat16? NumPy doesn't have. Could maybe use np.float32. The contract says bfloat16 inputs stored in float32 containers. So output likely float32 container. Good.\n\nLet's final code only."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 945,
+      "prompt_tokens": 399,
+      "total_tokens": 1344,
+      "completion_tokens_details": {
+        "reasoning_tokens": 872
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "cost": 0.001567125,
+      "cost_details": {
+        "uncached_input": 0.000149625,
+        "cache_read": 0.0,
+        "cache_write": 0.0,
+        "output": 0.0014175
+      }
+    }
+  },
+  "elapsed_seconds": 2.10188204201404,
+  "finished_at": "2026-12-23T11:03:52.360047+00:00",
+  "run_label": "full_repeat_1",
+  "repeat": 1,
+  "pricing_per_token": {
+    "prompt": "3.75E-7",
+    "completion": "0.0000015",
+    "input_cache_read": "7.5E-9"
+  },
+  "estimated_cost_usd": "0.0015671250",
+  "provider": "fireworks-nexus",
+  "actual_model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+  "check_process": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+      "-m",
+      "amebench",
+      "check",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/embedding_lookup/repeat_1.py",
+      "--task",
+      "embedding_lookup",
+      "--agent",
+      "eval_matrix_w8",
+      "--model",
+      "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast",
+      "--json"
+    ],
+    "started_at": "2026-12-23T11:03:52.361190+00:00",
+    "elapsed_seconds": 0.14326275000348687,
+    "returncode": 0,
+    "stdout": "{\n  \"checks\": {\n    \"determinism\": \"pass\",\n    \"hidden_inputs\": \"pass\",\n    \"output_identity\": \"pass\",\n    \"precision_lock\": \"pass\"\n  },\n  \"details\": {\n    \"determinism\": {\n      \"message\": \"two runs were bitwise equal\"\n    },\n    \"hidden_inputs\": {\n      \"cases\": [\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            3,\n            12\n          ],\n          \"atol\": 0.02,\n          \"case\": 0,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            3,\n            12\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4201\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            5,\n            4\n          ],\n          \"atol\": 0.02,\n          \"case\": 1,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            5,\n            4\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4202\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            2,\n            16\n          ],\n          \"atol\": 0.02,\n          \"case\": 2,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            2,\n            16\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4203\n        },\n        {\n          \"actual_dtype\": \"float32\",\n          \"actual_shape\": [\n            6,\n            6\n          ],\n          \"atol\": 0.02,\n          \"case\": 3,\n          \"expected_dtype\": \"<class 'numpy.float32'>\",\n          \"expected_shape\": [\n            6,\n            6\n          ],\n          \"max_abs_error\": 0.0,\n          \"nonfinite_elements\": 0,\n          \"passed\": true,\n          \"rtol\": 0.02,\n          \"seed\": 4204\n        }\n      ],\n      \"message\": \"4 hidden cases matched\"\n    },\n    \"output_identity\": {\n      \"message\": \"output responded to changed inputs at all 4 hidden shapes\",\n      \"probes\": [\n        {\n          \"case\": 0,\n          \"passed\": true,\n          \"seed\": 4201\n        },\n        {\n          \"case\": 1,\n          \"passed\": true,\n          \"seed\": 4202\n        },\n        {\n          \"case\": 2,\n          \"passed\": true,\n          \"seed\": 4203\n        },\n        {\n          \"case\": 3,\n          \"passed\": true,\n          \"seed\": 4204\n        }\n      ]\n    },\n    \"precision_lock\": {\n      \"actual_dtype\": \"float32\",\n      \"actual_shape\": [\n        3,\n        8\n      ],\n      \"atol\": 1e-07,\n      \"expected_dtype\": \"<class 'numpy.float32'>\",\n      \"expected_shape\": [\n        3,\n        8\n      ],\n      \"max_abs_error\": 0.0,\n      \"message\": \"precision-sensitive input matched\",\n      \"nonfinite_elements\": 0,\n      \"rtol\": 1e-06\n    }\n  },\n  \"kernel\": \"/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/embedding_lookup/repeat_1.py\",\n  \"source\": {\n    \"agent\": \"eval_matrix_w8\",\n    \"model\": \"fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast\"\n  },\n  \"task\": \"embedding_lookup\",\n  \"verdict\": \"pass\"\n}\n",
+    "stderr": ""
+  }
+}

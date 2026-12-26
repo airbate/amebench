@@ -1,0 +1,23 @@
+name: flash_attention_causal_gqa_online
+op: flash_attention_causal_gqa_online
+description: Causal grouped-query attention with stable online-softmax semantics and FP32 accumulation
+track: general
+parameters: {causal: true, scale: inverse_sqrt_head_dim, all_masked_rows: forbidden, algorithm: online_softmax}
+inputs:
+  - {name: q, shape: [1, 4, 5, 8], dtype: float32}
+  - {name: k, shape: [1, 2, 5, 8], dtype: float32}
+  - {name: v, shape: [1, 2, 5, 8], dtype: float32}
+outputs:
+  - {name: out, shape: [1, 4, 5, 8], dtype: float32}
+hidden_tests:
+  - {seed: 5701, distribution: normal, shapes: {q: [1, 6, 4, 4], k: [1, 3, 4, 4], v: [1, 3, 4, 4]}}
+  - {seed: 5702, distribution: scale_3, shapes: {q: [2, 4, 3, 8], k: [2, 2, 3, 8], v: [2, 2, 3, 8]}}
+  - {seed: 5703, distribution: scale_0_01, shapes: {q: [1, 8, 7, 2], k: [1, 2, 7, 2], v: [1, 2, 7, 2]}}
+  - {seed: 5704, distribution: negative, shapes: {q: [1, 2, 6, 4], k: [1, 1, 6, 4], v: [1, 1, 6, 4]}}
+precision_test: {seed: 9571, shapes: {q: [1, 4, 5, 4], k: [1, 2, 5, 4], v: [1, 2, 5, 4]}}
+precision_lock: "Q/K/V are FP32; dot products, running max/sum, rescaling, and V accumulation are FP32; output FP32. Query row i attends only to 0..i, scale=1/sqrt(head_dim), KV head=head//(H/Hkv). Every row has at least its diagonal token, so all-masked rows are illegal rather than silently converted from NaN."
+real_model_workload: {model: Qwen3-8B, operation: causal_GQA_prefill_online_attention, full_model_shape: "q[1,32,128,128], k/v[1,8,128,128]", qemu_proxy_shape: "q[1,4,5,8], k/v[1,2,5,8]", qemu_proxy_case: {seed: 15701, distribution: normal, shapes: {q: [1, 4, 5, 8], k: [1, 2, 5, 8], v: [1, 2, 5, 8]}}, full_status: not_run_w10a, proxy_status: passed_w10b_qemu, source_refs: [qwen3_config, qwen3_modeling, flash_attention_2]}
+tolerances:
+  float32: {rtol: 1.0e-5, atol: 1.0e-6}
+precision_tolerance: {rtol: 1.0e-6, atol: 1.0e-7}
+tolerance_basis: "Matches existing stable-attention tasks; large-magnitude precision inputs expose missing running rescale and overflow."

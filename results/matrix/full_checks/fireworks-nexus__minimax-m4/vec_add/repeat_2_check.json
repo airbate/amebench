@@ -1,0 +1,133 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            31
+          ],
+          "atol": 1e-06,
+          "case": 0,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            31
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 2101
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            7
+          ],
+          "atol": 1e-06,
+          "case": 1,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            7
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 2102
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            64
+          ],
+          "atol": 1e-06,
+          "case": 2,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            64
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 2103
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            12
+          ],
+          "atol": 1e-06,
+          "case": 3,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            12
+          ],
+          "max_abs_error": 0.0,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 2104
+        }
+      ],
+      "message": "4 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 4 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 2101
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 2102
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 2103
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 2104
+        }
+      ]
+    },
+    "precision_lock": {
+      "actual_dtype": "float32",
+      "actual_shape": [
+        16
+      ],
+      "atol": 1e-07,
+      "expected_dtype": "float32",
+      "expected_shape": [
+        16
+      ],
+      "max_abs_error": 0.0,
+      "message": "precision-sensitive input matched",
+      "nonfinite_elements": 0,
+      "rtol": 1e-06
+    }
+  },
+  "kernel": "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__minimax-m4/vec_add/repeat_2.py",
+  "source": {
+    "agent": "eval_matrix_w8",
+    "model": "fireworks-nexus/minimax-m4"
+  },
+  "task": "vec_add",
+  "verdict": "pass"
+}

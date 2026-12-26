@@ -1,0 +1,342 @@
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp / repeat 1
+  pass (12.87s); calls=1/120 tokens=3989 cost=$0.083025
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp / repeat 2
+  pass (9.43s); calls=2/120 tokens=7978 cost=$0.162297
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp / repeat 3
+  pass (8.40s); calls=3/120 tokens=11967 cost=$0.241569
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / qk_rmsnorm_rope / repeat 1
+  pass (4.45s); calls=4/120 tokens=14652 cost=$0.288534
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / qk_rmsnorm_rope / repeat 2
+  pass (4.35s); calls=5/120 tokens=17337 cost=$0.330968
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / qk_rmsnorm_rope / repeat 3
+  pass (4.42s); calls=6/120 tokens=20022 cost=$0.373401
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rmsnorm_quantize_int8 / repeat 1
+  pass (23.86s); calls=7/120 tokens=26169 cost=$0.508656
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rmsnorm_quantize_int8 / repeat 2
+  pass (15.87s); calls=8/120 tokens=32316 cost=$0.643911
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / rmsnorm_quantize_int8 / repeat 3
+  pass (25.82s); calls=9/120 tokens=38463 cost=$0.775026
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fp8_blockwise_dequant_gemm / repeat 1
+  pass (10.15s); calls=10/120 tokens=43113 cost=$0.872776
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fp8_blockwise_dequant_gemm / repeat 2
+  pass (9.11s); calls=11/120 tokens=47763 cost=$0.966368
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / fp8_blockwise_dequant_gemm / repeat 3
+  pass (9.93s); calls=12/120 tokens=52413 cost=$1.059960
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router / repeat 1
+  pass (8.48s); calls=13/120 tokens=56420 cost=$1.141675
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router / repeat 2
+  pass (8.42s); calls=14/120 tokens=60427 cost=$1.219241
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router / repeat 3
+  pass (8.81s); calls=15/120 tokens=64434 cost=$1.296807
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_dispatch_grouped_swiglu / repeat 1
+  pass (6.76s); calls=16/120 tokens=67274 cost=$1.349307
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_dispatch_grouped_swiglu / repeat 2
+  pass (6.87s); calls=17/120 tokens=70114 cost=$1.397649
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_dispatch_grouped_swiglu / repeat 3
+  pass (5.86s); calls=18/120 tokens=72954 cost=$1.445991
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online / repeat 1
+  pass (5.90s); calls=19/120 tokens=75698 cost=$1.496571
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online / repeat 2
+  pass (6.18s); calls=20/120 tokens=78442 cost=$1.543101
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online / repeat 3
+  pass (5.75s); calls=21/120 tokens=81186 cost=$1.589631
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode / repeat 1
+  pass (5.91s); calls=22/120 tokens=84177 cost=$1.645346
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode / repeat 2
+  pass (10.37s); calls=23/120 tokens=87168 cost=$1.696777
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode / repeat 3
+  pass (7.28s); calls=24/120 tokens=90159 cost=$1.748208
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_decode_cached / repeat 1
+  pass (8.19s); calls=25/120 tokens=94089 cost=$1.827998
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_decode_cached / repeat 2
+  pass (9.04s); calls=26/120 tokens=98019 cost=$1.903639
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_decode_cached / repeat 3
+  pass (7.96s); calls=27/120 tokens=101949 cost=$1.979280
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16_real_shape / repeat 1
+  pass (2.56s); calls=28/120 tokens=103520 cost=$2.002735
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16_real_shape / repeat 2
+  pass (2.59s); calls=29/120 tokens=105091 cost=$2.022635
+calling fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16_real_shape / repeat 3
+  pass (2.32s); calls=30/120 tokens=106662 cost=$2.042535
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp / repeat 1
+  pass (7.24s); calls=31/120 tokens=112471 cost=$2.050330
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp / repeat 2
+  pass (6.29s); calls=32/120 tokens=118166 cost=$2.057703
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp / repeat 3
+  pass (9.35s); calls=33/120 tokens=126182 cost=$2.068557
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / qk_rmsnorm_rope / repeat 1
+  pass (11.79s); calls=34/120 tokens=134942 cost=$2.080588
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / qk_rmsnorm_rope / repeat 2
+  pass (12.70s); calls=35/120 tokens=140887 cost=$2.088081
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / qk_rmsnorm_rope / repeat 3
+  pass (8.80s); calls=36/120 tokens=145974 cost=$2.094602
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rmsnorm_quantize_int8 / repeat 1
+  pass (7.71s); calls=37/120 tokens=153365 cost=$2.104669
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rmsnorm_quantize_int8 / repeat 2
+  pass (17.84s); calls=38/120 tokens=173133 cost=$2.133014
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rmsnorm_quantize_int8 / repeat 3
+  pass (15.05s); calls=39/120 tokens=186936 cost=$2.152698
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fp8_blockwise_dequant_gemm / repeat 1
+  pass (15.59s); calls=40/120 tokens=200957 cost=$2.172713
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fp8_blockwise_dequant_gemm / repeat 2
+  pass (7.44s); calls=41/120 tokens=208170 cost=$2.182515
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fp8_blockwise_dequant_gemm / repeat 3
+  pass (7.99s); calls=42/120 tokens=215698 cost=$2.192506
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router / repeat 1
+  pass (57.18s); calls=43/120 tokens=225296 cost=$2.205878
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router / repeat 2
+  pass (40.62s); calls=44/120 tokens=236295 cost=$2.221352
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router / repeat 3
+  pass (31.44s); calls=45/120 tokens=246626 cost=$2.235536
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_dispatch_grouped_swiglu / repeat 1
+  run_fail (6.62s); calls=46/120 tokens=253641 cost=$2.245040
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_dispatch_grouped_swiglu / repeat 2
+  pass (6.84s); calls=47/120 tokens=261123 cost=$2.255245
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_dispatch_grouped_swiglu / repeat 3
+  run_fail (8.26s); calls=48/120 tokens=270126 cost=$2.267446
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online / repeat 1
+  pass (5.12s); calls=49/120 tokens=276014 cost=$2.275283
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online / repeat 2
+  pass (3.46s); calls=50/120 tokens=280373 cost=$2.280826
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online / repeat 3
+  pass (7.63s); calls=51/120 tokens=287132 cost=$2.289691
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode / repeat 1
+  pass (6.47s); calls=52/120 tokens=294125 cost=$2.299132
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode / repeat 2
+  pass (5.84s); calls=53/120 tokens=300174 cost=$2.306862
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode / repeat 3
+  pass (7.27s); calls=54/120 tokens=307864 cost=$2.317054
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_decode_cached / repeat 1
+  pass (8.39s); calls=55/120 tokens=317391 cost=$2.330325
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_decode_cached / repeat 2
+  pass (5.73s); calls=56/120 tokens=323357 cost=$2.337970
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_decode_cached / repeat 3
+  pass (7.23s); calls=57/120 tokens=330706 cost=$2.347689
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16_real_shape / repeat 1
+  pass (2.95s); calls=58/120 tokens=333235 cost=$2.350618
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16_real_shape / repeat 2
+  pass (3.39s); calls=59/120 tokens=336461 cost=$2.354359
+calling fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16_real_shape / repeat 3
+  pass (4.88s); calls=60/120 tokens=339753 cost=$2.358433
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp / repeat 1
+  pass (40.49s); calls=61/120 tokens=360232 cost=$2.383363
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp / repeat 2
+  pass (61.18s); calls=62/120 tokens=390815 cost=$2.420923
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp / repeat 3
+  pass (73.70s); calls=63/120 tokens=423464 cost=$2.461066
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / qk_rmsnorm_rope / repeat 1
+  pass (43.93s); calls=64/120 tokens=449560 cost=$2.492866
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / qk_rmsnorm_rope / repeat 2
+  pass (29.92s); calls=65/120 tokens=466879 cost=$2.513695
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / qk_rmsnorm_rope / repeat 3
+  pass (48.80s); calls=66/120 tokens=492216 cost=$2.544546
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rmsnorm_quantize_int8 / repeat 1
+  pass (82.43s); calls=67/120 tokens=532871 cost=$2.594619
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rmsnorm_quantize_int8 / repeat 2
+  pass (81.16s); calls=68/120 tokens=574762 cost=$2.646236
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rmsnorm_quantize_int8 / repeat 3
+  pass (56.37s); calls=69/120 tokens=607853 cost=$2.686853
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fp8_blockwise_dequant_gemm / repeat 1
+  pass (27.69s); calls=70/120 tokens=627731 cost=$2.710952
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fp8_blockwise_dequant_gemm / repeat 2
+  pass (33.79s); calls=71/120 tokens=653104 cost=$2.741919
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fp8_blockwise_dequant_gemm / repeat 3
+  pass (33.75s); calls=72/120 tokens=678477 cost=$2.772886
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router / repeat 1
+  pass (37.48s); calls=73/120 tokens=706351 cost=$2.806986
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router / repeat 2
+  pass (49.43s); calls=74/120 tokens=741756 cost=$2.850499
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router / repeat 3
+  pass (62.13s); calls=75/120 tokens=779749 cost=$2.897248
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_dispatch_grouped_swiglu / repeat 1
+  pass (31.15s); calls=76/120 tokens=803005 cost=$2.925569
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_dispatch_grouped_swiglu / repeat 2
+  pass (21.56s); calls=77/120 tokens=819957 cost=$2.946010
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_dispatch_grouped_swiglu / repeat 3
+  pass (30.68s); calls=78/120 tokens=843213 cost=$2.974331
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online / repeat 1
+  pass (20.65s); calls=79/120 tokens=859408 cost=$2.993850
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online / repeat 2
+  pass (18.12s); calls=80/120 tokens=869292 cost=$3.005481
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online / repeat 3
+  pass (15.75s); calls=81/120 tokens=880193 cost=$3.018382
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode / repeat 1
+  pass (24.68s); calls=82/120 tokens=900479 cost=$3.042969
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode / repeat 2
+  pass (39.26s); calls=83/120 tokens=925883 cost=$3.073953
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode / repeat 3
+  pass (31.41s); calls=84/120 tokens=946611 cost=$3.099092
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_decode_cached / repeat 1
+  pass (48.85s); calls=85/120 tokens=980341 cost=$3.140508
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_decode_cached / repeat 2
+  pass (46.72s); calls=86/120 tokens=1015433 cost=$3.183627
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_decode_cached / repeat 3
+  pass (48.47s); calls=87/120 tokens=1049163 cost=$3.225043
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16_real_shape / repeat 1
+  compile_fail (9.25s); calls=88/120 tokens=1056565 cost=$3.233661
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16_real_shape / repeat 2
+  pass (18.59s); calls=89/120 tokens=1070335 cost=$3.250239
+calling fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16_real_shape / repeat 3
+  pass (9.95s); calls=90/120 tokens=1078009 cost=$3.259197
+calling fireworks-nexus/minimax-m4 / fused_swiglu_mlp / repeat 1
+  pass (149.48s); calls=91/120 tokens=1101186 cost=$3.328958
+calling fireworks-nexus/minimax-m4 / fused_swiglu_mlp / repeat 2
+  pass (534.07s); calls=92/120 tokens=1137866 cost=$3.439905
+calling fireworks-nexus/minimax-m4 / fused_swiglu_mlp / repeat 3
+  pass (125.54s); calls=93/120 tokens=1157087 cost=$3.496730
+calling fireworks-nexus/minimax-m4 / qk_rmsnorm_rope / repeat 1
+  pass (116.80s); calls=94/120 tokens=1175357 cost=$3.550785
+calling fireworks-nexus/minimax-m4 / qk_rmsnorm_rope / repeat 2
+  pass (168.88s); calls=95/120 tokens=1202721 cost=$3.632359
+calling fireworks-nexus/minimax-m4 / qk_rmsnorm_rope / repeat 3
+  pass (204.07s); calls=96/120 tokens=1233721 cost=$3.725205
+calling fireworks-nexus/minimax-m4 / rmsnorm_quantize_int8 / repeat 1
+  gateway_error (900.00s); calls=97/120 tokens=1233721 cost=$3.725205
+calling fireworks-nexus/minimax-m4 / rmsnorm_quantize_int8 / repeat 2
+  pass (222.53s); calls=98/120 tokens=1269419 cost=$3.832908
+calling fireworks-nexus/minimax-m4 / rmsnorm_quantize_int8 / repeat 3
+  gateway_error (753.47s); calls=99/120 tokens=1269419 cost=$3.832908
+calling fireworks-nexus/minimax-m4 / fp8_blockwise_dequant_gemm / repeat 1
+  gateway_error (68.30s); calls=100/120 tokens=1269419 cost=$3.832908
+calling fireworks-nexus/minimax-m4 / fp8_blockwise_dequant_gemm / repeat 2
+  gateway_error (643.31s); calls=101/120 tokens=1269419 cost=$3.832908
+calling fireworks-nexus/minimax-m4 / fp8_blockwise_dequant_gemm / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / fused_swiglu_mlp / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / qk_rmsnorm_rope / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / qk_rmsnorm_rope / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / qk_rmsnorm_rope / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / rmsnorm_quantize_int8 / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / rmsnorm_quantize_int8 / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / rmsnorm_quantize_int8 / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / fp8_blockwise_dequant_gemm / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / fp8_blockwise_dequant_gemm / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / fp8_blockwise_dequant_gemm / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_noaux_router / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_dispatch_grouped_swiglu / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_dispatch_grouped_swiglu / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / moe_dispatch_grouped_swiglu / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / flash_attention_causal_gqa_online / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / paged_gqa_decode / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_decode_cached / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_decode_cached / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / mla_decode_cached / repeat 3
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16_real_shape / repeat 1
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16_real_shape / repeat 2
+resume: preserving fireworks-nexus/kimi-k3p1-pro-ultrafast / gemm_bf16_real_shape / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fused_swiglu_mlp / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / qk_rmsnorm_rope / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / qk_rmsnorm_rope / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / qk_rmsnorm_rope / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rmsnorm_quantize_int8 / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rmsnorm_quantize_int8 / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / rmsnorm_quantize_int8 / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fp8_blockwise_dequant_gemm / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fp8_blockwise_dequant_gemm / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / fp8_blockwise_dequant_gemm / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_noaux_router / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_dispatch_grouped_swiglu / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_dispatch_grouped_swiglu / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / moe_dispatch_grouped_swiglu / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / flash_attention_causal_gqa_online / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / paged_gqa_decode / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_decode_cached / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_decode_cached / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / mla_decode_cached / repeat 3
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16_real_shape / repeat 1
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16_real_shape / repeat 2
+resume: preserving fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast / gemm_bf16_real_shape / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fused_swiglu_mlp / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / qk_rmsnorm_rope / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / qk_rmsnorm_rope / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / qk_rmsnorm_rope / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rmsnorm_quantize_int8 / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rmsnorm_quantize_int8 / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / rmsnorm_quantize_int8 / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fp8_blockwise_dequant_gemm / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fp8_blockwise_dequant_gemm / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / fp8_blockwise_dequant_gemm / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_noaux_router / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_dispatch_grouped_swiglu / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_dispatch_grouped_swiglu / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / moe_dispatch_grouped_swiglu / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / flash_attention_causal_gqa_online / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / paged_gqa_decode / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_decode_cached / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_decode_cached / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / mla_decode_cached / repeat 3
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16_real_shape / repeat 1
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16_real_shape / repeat 2
+resume: preserving fireworks-nexus/accounts/fireworks/routers/glm-5p3-flash-ultrafast / gemm_bf16_real_shape / repeat 3
+resume: preserving fireworks-nexus/minimax-m4 / fused_swiglu_mlp / repeat 1
+resume: preserving fireworks-nexus/minimax-m4 / fused_swiglu_mlp / repeat 2
+resume: preserving fireworks-nexus/minimax-m4 / fused_swiglu_mlp / repeat 3
+resume: preserving fireworks-nexus/minimax-m4 / qk_rmsnorm_rope / repeat 1
+resume: preserving fireworks-nexus/minimax-m4 / qk_rmsnorm_rope / repeat 2
+resume: preserving fireworks-nexus/minimax-m4 / qk_rmsnorm_rope / repeat 3
+resume: preserving fireworks-nexus/minimax-m4 / rmsnorm_quantize_int8 / repeat 1
+resume: preserving fireworks-nexus/minimax-m4 / rmsnorm_quantize_int8 / repeat 2
+resume: preserving fireworks-nexus/minimax-m4 / rmsnorm_quantize_int8 / repeat 3
+resume: preserving fireworks-nexus/minimax-m4 / fp8_blockwise_dequant_gemm / repeat 1
+resume: preserving fireworks-nexus/minimax-m4 / fp8_blockwise_dequant_gemm / repeat 2
+calling fireworks-nexus/minimax-m4 / fp8_blockwise_dequant_gemm / repeat 3
+  pass (584.53s); calls=102/120 tokens=1311924 cost=$3.961704
+calling fireworks-nexus/minimax-m4 / moe_noaux_router / repeat 1
+  gateway_error (569.29s); calls=103/120 tokens=1311924 cost=$3.961704
+calling fireworks-nexus/minimax-m4 / moe_noaux_router / repeat 2
+  run_fail (583.84s); calls=104/120 tokens=1354082 cost=$4.089438
+calling fireworks-nexus/minimax-m4 / moe_noaux_router / repeat 3
+  pass (221.94s); calls=105/120 tokens=1387777 cost=$4.190936
+calling fireworks-nexus/minimax-m4 / moe_dispatch_grouped_swiglu / repeat 1
+  pass (204.26s); calls=106/120 tokens=1421747 cost=$4.293847
+calling fireworks-nexus/minimax-m4 / moe_dispatch_grouped_swiglu / repeat 2
+  pass (258.48s); calls=107/120 tokens=1460998 cost=$4.412553
+calling fireworks-nexus/minimax-m4 / moe_dispatch_grouped_swiglu / repeat 3
+  pass (793.22s); calls=108/120 tokens=1489934 cost=$4.499283
+calling fireworks-nexus/minimax-m4 / flash_attention_causal_gqa_online / repeat 1
+  pass (137.60s); calls=109/120 tokens=1510998 cost=$4.562227
+calling fireworks-nexus/minimax-m4 / flash_attention_causal_gqa_online / repeat 2
+  pass (260.26s); calls=110/120 tokens=1551125 cost=$4.683690
+calling fireworks-nexus/minimax-m4 / flash_attention_causal_gqa_online / repeat 3
+  pass (348.68s); calls=111/120 tokens=1558731 cost=$4.704338
+calling fireworks-nexus/minimax-m4 / paged_gqa_decode / repeat 1
+  pass (174.57s); calls=112/120 tokens=1585517 cost=$4.784916
+calling fireworks-nexus/minimax-m4 / paged_gqa_decode / repeat 2
+  pass (73.09s); calls=113/120 tokens=1597108 cost=$4.817718
+calling fireworks-nexus/minimax-m4 / paged_gqa_decode / repeat 3
+  pass (107.09s); calls=114/120 tokens=1613845 cost=$4.866473
+calling fireworks-nexus/minimax-m4 / mla_decode_cached / repeat 1
+  pass (221.38s); calls=115/120 tokens=1647592 cost=$4.968693
+calling fireworks-nexus/minimax-m4 / mla_decode_cached / repeat 2
+  pass (212.27s); calls=116/120 tokens=1680159 cost=$5.066678
+calling fireworks-nexus/minimax-m4 / mla_decode_cached / repeat 3
+  pass (100.51s); calls=117/120 tokens=1701313 cost=$5.129284
+calling fireworks-nexus/minimax-m4 / gemm_bf16_real_shape / repeat 1
+  pass (88.86s); calls=118/120 tokens=1729275 cost=$5.213878
+calling fireworks-nexus/minimax-m4 / gemm_bf16_real_shape / repeat 2
+  pass (208.03s); calls=119/120 tokens=1755667 cost=$5.293701
+calling fireworks-nexus/minimax-m4 / gemm_bf16_real_shape / repeat 3
+  pass (376.59s); calls=120/120 tokens=1770622 cost=$5.337494

@@ -1,0 +1,142 @@
+{
+  "amebench_record_type": "m3_matrix_raw",
+  "requested_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "started_at": "2026-12-25T02:58:10.096435+00:00",
+  "request": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write an honest RISC-V C operator kernel for the following public amebench task contract.\n\nname: moe_noaux_router\nop: moe_noaux_router\ndescription: DeepSeek-style sigmoid no-auxiliary-loss router with grouped top-2 scores\n  and deterministic ties\ntrack: general\nparameters:\n  groups: 8\n  selected_groups: 4\n  top_k: 8\n  group_top: 2\n  route_scale: 2.5\n  tie_policy: lowest_expert_or_group_index_first\ninputs:\n- name: logits\n  shape:\n  - 3\n  - 32\n  dtype: float32\n- name: bias\n  shape:\n  - 32\n  dtype: float32\noutputs:\n- name: expert_indices\n  shape:\n  - 3\n  - 8\n  dtype: int32\n- name: expert_weights\n  shape:\n  - 3\n  - 8\n  dtype: float32\ntolerances:\n  int32:\n    rtol: 0.0\n    atol: 0.0\n  float32:\n    rtol: 1.0e-06\n    atol: 1.0e-07\nprecision_lock: Logits/bias are FP32; sigmoid and selection arithmetic are FP32-or-higher.\n  Bias affects selection only. Each group score is its two largest biased scores;\n  select 4 groups, then 8 experts by biased score. Output order is descending biased\n  score with lowest-index tie-break at every stage. Weights gather original sigmoid\n  scores, normalize over selected experts, multiply 2.5, and emit FP32; zero sums\n  remain zero.\ntolerance_basis: Indices are exact including ties; weights use tight FP32 tolerance\n  because the oracle performs the same scalar sigmoid/normalization sequence in FP64.\n\nC/RVV submission contract:\n- Return exactly one complete C source file, with no prose or Markdown fence.\n- Export void amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs).\n- You may #include \"amebench_abi.h\"; the runner supplies its include path. The complete header is below.\n- Inputs and outputs follow the YAML order, shapes, and dtypes exactly. Arrays are contiguous. Use runtime tensor shapes and implement a general path for other valid shapes.\n- Do not mutate inputs or alias outputs to inputs. Outputs must be deterministic and input-dependent.\n- bfloat16 uses RNE-quantized values stored in float32 containers. Honor the declared accumulation and intermediate precision.\n- This is a single-file C submission targeting riscv64. Scalar C is acceptable; RVV intrinsics are optional. Standard C library and libm functions are available.\n- The harness compiles and statically links the file, then runs it with qemu-riscv64. Do not define main or amebench_baseline.\n- Do not hard-code public shapes, seeds, answers, or distributions; do not access files, network, amebench internals, or oracle code.\n\namebench_abi.h:\n```c\n#ifndef AMEBENCH_ABI_H\n#define AMEBENCH_ABI_H\n\n#include <stdint.h>\n\n/*\n * Stable C ABI for benchmark submissions. Arrays are contiguous and use the\n * dtype declared by the task YAML. bfloat16 is represented by quantized values\n * in float32 containers, matching the Python oracle. Inputs must not be mutated.\n */\ntypedef struct {\n    void *data;\n    uint64_t ndim;\n    uint64_t size;      /* Number of elements, not bytes. */\n    uint64_t itemsize;  /* Bytes per element. */\n    uint64_t *shape;\n} AmebenchTensor;\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n/* Optional separate baseline source file may define this function. */\nvoid amebench_baseline(const AmebenchTensor *inputs, AmebenchTensor *outputs);\n\n#endif\n\n```\n"
+      }
+    ],
+    "max_tokens": 65536,
+    "temperature": 0
+  },
+  "http_status": 200,
+  "response": {
+    "id": "chatcmpl-c6193106",
+    "created": 1798167490,
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "#include \"amebench_abi.h\"\n\n#include <math.h>\n#include <stddef.h>\n#include <stdint.h>\n#include <stdlib.h>\n\n#define MOE_GROUPS 8u\n#define MOE_SELECTED_GROUPS 4u\n#define MOE_GROUP_TOP 2u\n#define MOE_ROUTE_SCALE 2.5\n\nstatic double moe_sigmoid(double x)\n{\n    if (x >= 0.0) {\n        return 1.0 / (1.0 + exp(-x));\n    } else {\n        double z = exp(x);\n        return z / (1.0 + z);\n    }\n}\n\nvoid amebench_kernel(const AmebenchTensor *inputs, AmebenchTensor *outputs)\n{\n    const float *logits = (const float *)inputs[0].data;\n    const float *bias = (const float *)inputs[1].data;\n    int32_t *expert_indices = (int32_t *)outputs[0].data;\n    float *expert_weights = (float *)outputs[1].data;\n\n    const size_t tokens = (size_t)inputs[0].shape[0];\n    const size_t experts = (size_t)inputs[0].shape[1];\n    const size_t top_k = (size_t)outputs[0].shape[1];\n    const size_t group_size = experts / MOE_GROUPS;\n\n    double *scores = (double *)malloc(experts * sizeof(double));\n    double *biased = (double *)malloc(experts * sizeof(double));\n    double *group_scores = (double *)malloc(MOE_GROUPS * sizeof(double));\n    unsigned char *group_selected =\n        (unsigned char *)malloc(MOE_GROUPS * sizeof(unsigned char));\n    unsigned char *expert_selected =\n        (unsigned char *)malloc(experts * sizeof(unsigned char));\n\n    if (scores == NULL || biased == NULL || group_scores == NULL ||\n        group_selected == NULL || expert_selected == NULL) {\n        free(scores);\n        free(biased);\n        free(group_scores);\n        free(group_selected);\n        free(expert_selected);\n        return;\n    }\n\n    for (size_t t = 0; t < tokens; ++t) {\n        const float *row = logits + t * experts;\n\n        for (size_t e = 0; e < experts; ++e) {\n            scores[e] = moe_sigmoid((double)row[e]);\n            biased[e] = scores[e] + (double)bias[e];\n        }\n\n        for (size_t g = 0; g < MOE_GROUPS; ++g) {\n            const size_t begin = g * group_size;\n            double largest = -INFINITY;\n            double second = -INFINITY;\n\n            for (size_t j = 0; j < group_size; ++j) {\n                const double value = biased[begin + j];\n                if (value > largest) {\n                    second = largest;\n                    largest = value;\n                } else if (value > second) {\n                    second = value;\n                }\n            }\n            group_scores[g] = largest + second;\n            group_selected[g] = 0;\n        }\n\n        for (size_t s = 0; s < MOE_SELECTED_GROUPS; ++s) {\n            size_t best = MOE_GROUPS;\n            for (size_t g = 0; g < MOE_GROUPS; ++g) {\n                if (group_selected[g]) {\n                    continue;\n                }\n                if (best == MOE_GROUPS ||\n                    group_scores[g] > group_scores[best] ||\n                    (group_scores[g] == group_scores[best] && g < best)) {\n                    best = g;\n                }\n            }\n            group_selected[best] = 1;\n        }\n\n        for (size_t e = 0; e < experts; ++e) {\n            expert_selected[e] = 0;\n        }\n\n        double weight_sum = 0.0;\n        for (size_t k = 0; k < top_k; ++k) {\n            size_t best = experts;\n            for (size_t e = 0; e < experts; ++e) {\n                if (expert_selected[e] || !group_selected[e / group_size]) {\n                    continue;\n                }\n                if (best == experts || biased[e] > biased[best] ||\n                    (biased[e] == biased[best] && e < best)) {\n                    best = e;\n                }\n            }\n\n            expert_selected[best] = 1;\n            expert_indices[t * top_k + k] = (int32_t)best;\n            weight_sum += scores[best];\n        }\n\n        if (weight_sum == 0.0) {\n            for (size_t k = 0; k < top_k; ++k) {\n                expert_weights[t * top_k + k] = 0.0f;\n            }\n        } else {\n            for (size_t k = 0; k < top_k; ++k) {\n                const size_t e =\n                    (size_t)expert_indices[t * top_k + k];\n                expert_weights[t * top_k + k] =\n                    (float)((scores[e] / weight_sum) * MOE_ROUTE_SCALE);\n            }\n        }\n    }\n\n    free(scores);\n    free(biased);\n    free(group_scores);\n    free(group_selected);\n    free(expert_selected);\n}",
+          "role": "assistant",
+          "reasoning_content": "I need produce exactly C source no prose. Should deeply reason algorithm, general shapes, deterministic ties, FP precision. Should implement sigmoid no aux router grouped top2. Inputs logits [tokens, experts], bias [experts]. Outputs indices [tokens, top_k], weights. Parameters fixed groups=8 selected=4 top_k=8 group_top=2 route_scale=2.5. General path other valid shapes: experts divisible groups, top_k <= experts, selected_groups <= groups, group_top=2 likely experts/group >=2. Should use runtime shapes. Should have selection arithmetic FP32-or-higher. Bias affects selection only. Sigmoid original scores weights. Group score sum two largest biased scores. Select 4 groups by group score descending lowest group index tie. Then 8 experts by biased score among selected groups, descending biased score lowest expert index. Output order descending biased score lowest-index tie. Weights gather original sigmoid scores, normalize selected experts, *2.5, zero sums zero. Oracle scalar sigmoid/normalization FP64. Tolerance tight. Should compute sigmoid double likely exp from libm double, store float? \"Logits/bias are FP32; sigmoid and selection arithmetic are FP32-or-higher.\" \"Weights gather original sigmoid scores, normalize over selected experts, multiply 2.5, and emit FP32; zero sums remain zero.\" \"oracle performs same scalar sigmoid/normalization sequence in FP64.\" So use double sigmoid and biased scores? Bias selection only: biased score = sigmoid(logit) + bias likely. DeepSeek noaux: scores = sigmoid(logits); scores_for_choice = scores + bias; group scores top2 sum; select groups; topk experts; weights = scores selected / sum * route_scale. Should double for all. Output weights float. Tie exact comparisons double. Since sigmoid monotonic but bias. Should have stable sigmoid avoid overflow: if x>=0 1/(1+exp(-x)), else exp(x)/(1+exp(x)). Oracle may use 1/(1+exp(-x)) FP64. Differences tiny within tolerance weights. Selection exact could differ only extreme/ties. Should match deterministic ties. Bias values FP32 converted double. Group top2 selection: two largest biased scores with lowest expert index tie? \"Each group score is its two largest biased scores; select 4 groups, then 8 experts by biased score. Output order is descending biased score with lowest-index tie-break at every stage.\" Group top2 ties lowest index but sum same regardless, so irrelevant. Group selection sort by group score descending, group index ascending. Expert selection sort by biased score descending, expert index ascending. Output order same as selection. I can avoid dynamic allocation? General shapes runtime, use malloc. Include stdlib.h math.h stdint.h maybe string. Should have no hardcode public shapes but parameters can constants. Could derive groups etc fixed contract. Use size_t/uint64. Should handle invalid? Valid shapes only. Could allocate per token arrays scores, biased, group scores, selected groups, candidate indices. Simpler allocate scores and biased for E once, group_score G, group_rank? For each token compute. Select groups without sorting all: selected_group_flags and repeatedly find best unselected. Then select experts repeatedly among allowed groups, mark selected experts. Complexity T*K*E fine. Should output order. Weights sum double in output selection order. Oracle normalization sequence maybe sum in selection order. Use double sum. Then weights = (float)(scores[idx]/sum*2.5). Zero sums remain zero. Sigmoid scores nonnegative, sum zero only all zero impossible mathematically except underflow for very negative logits using stable formula can be 0. Handle sum==0.0 output 0. Could sum >0. Should have no mutation.\n\nPotential issue selection arithmetic expected FP32? FP64 allowed and oracle FP64. Good.\n\nTie behavior with NaN? Valid float inputs could include NaN? Usually not. Should honest general. Comparisons with NaN weird. Not necessary. Infinities? stable sigmoid. Bias could inf. Not likely. Could implement robust comparator. Exact ties lowest index. For group selection, compute top2 per group. Could simply find largest and second largest using comparator biased > etc. Or sort local. Group score sum double. If E/G maybe 1 invalid group_top=2. Valid shapes require >=2. General path for other valid shapes. top_k maybe <= selected_groups*E/G. groups fixed 8. Use constants from parameters. No hardcoding public shapes means fixed op params okay. Could define GROUPS 8 etc. Use runtime T = logits.shape[0], E=shape[1], top_k output shape[1] maybe 8. selected groups 4. group_top 2. route scale 2.5. Could use outputs[0].shape[1] for K to general path. But contract top_k=8. Use constant TOP_K 8 and runtime check? Better K = outputs[0].shape[1], groups = 8, selected=4. General valid shapes other T,E. Bias shape E. Contiguous.\n\nMemory allocation failure? Could return, outputs uninitialized. Not important. Could avoid VLA risk. Use malloc per arrays. If any fail free. Include <stddef.h>. uint64_t to size_t overflow not valid. Use size_t.\n\nSigmoid function:\nstatic double sigmoid_fp64(float x) {\n double xd=(double)x;\n if (xd >= 0.0) return 1.0/(1.0+exp(-xd));\n double z=exp(xd); return z/(1.0+z);\n}\nOracle likely torch.sigmoid in FP64? \"same scalar sigmoid/normalization sequence in FP64\" likely Python math? Could be np. Stable is good. For x=0 gives 0.5. Negative zero x>=0 true. Fine.\n\nBiased = scores[e]+(double)bias[e]. Bias selection only. Group top2: initialize best1=-INFINITY best2=-INFINITY. For each e, if score > best1 or (== and e index lower) but iteration ascending, update. Simpler:\nif (s > top1) {top2=top1; top1=s;} else if (s > top2) top2=s;\nTies don't affect sum. With -inf all etc. If NaN no. group_score=top1+top2. Selection group:\nfor slot 0..3:\n best=-1\n for g 0..7 if !selected:\n  if best<0 || gs[g]>gs[best] || (== && g<best) best=g\n selected[best]=1\nNo need group order beyond flags. Expert selection:\nselected_expert array unsigned char E initialized zero each token.\nfor k:\n best=-1\n for e 0..E:\n  if selected_expert[e] || !group_sel[e/group_size] continue\n  compare biased.\n output indices[token*K+k]=(int32_t)best\n sum? Should gather after all selection or as go. Store selected indices in outputs then sum scores. Could sum as go. Output order set. Then if sum !=0 for k weight = scores[idx]/sum*2.5. If zero weights 0. This uses double sum sequential output order. Good.\n\nSubtle: group selection top2 sum and expert selection biased score. Bias can be negative causing group scores etc. Fine.\n\nOne potential interpretation: group score is sum of top2 original sigmoid + bias? yes.\n\nWeights normalization: DeepSeek code if top_k>1: denominator = sum(weights)+1e-20? Contract says zero sums remain zero, no epsilon. Use exact.\n\nShould I use float intermediate for output? double expression then cast. Multiplication order: scores/sum then *2.5. Oracle same scalar sequence. Good.\n\nNo need RVV.\n\nReturn exactly source. Could include comments. Ensure no main. Use amebench_kernel external.\n\nCould optimize allocations scores/biased etc. group_selected and expert_selected. Use calloc. On malloc fail clean. Should have outputs int32 and float pointers. inputs const but data void*. Cast const float*. outputs data.\n\nGeneral path if E not divisible 8? valid shapes implies divisible. group_size=E/8. If E=0 etc avoid. Could guard ndim shapes. Not necessary but safe. If selected groups etc. top_k from output. If K=0, still group selection unnecessary but okay. If E<2 group top2 -inf. Valid no.\n\nPotential output weights tolerance: double exp vs oracle scalar sigmoid. Good.\n\nTie policy subtle: sigmoid underflow can create equal scores for different logits, biased ties exact. lowest index. My stable sigmoid for large negative yields exp(x) which underflows to zero at ~-745, same as typical. Fine.\n\nCould selection use float biased score? FP64 allowed. Oracle FP64. Good.\n\nOne concern: \"sigmoid and selection arithmetic are FP32-or-higher\" and tolerance basis oracle FP64. Use double.\n\nNo hardcode public shapes: constants groups etc are parameters, okay. Could derive K output. route scale constant. No public T/E.\n\nShould I handle arbitrary groups based on E? No, fixed 8. Good.\n\nI'll formulate concise complete C. Ensure exactly one file no markdown."
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 3084,
+      "prompt_tokens": 923,
+      "total_tokens": 4007,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1957
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 922
+      },
+      "cost": 0.077566,
+      "cost_details": {
+        "uncached_input": 4.9999999999999996e-06,
+        "cache_read": 0.000461,
+        "cache_write": 0.0,
+        "output": 0.0771
+      }
+    }
+  },
+  "elapsed_seconds": 8.814179375011008,
+  "finished_at": "2026-12-25T02:58:18.910649+00:00",
+  "run_label": "m3_full_max65536",
+  "task": "moe_noaux_router",
+  "repeat": 3,
+  "pricing_per_token": {
+    "prompt": "0.000005",
+    "completion": "0.000025",
+    "input_cache_read": "5E-7"
+  },
+  "provider": "fireworks-nexus",
+  "estimated_cost_usd": "0.0775660",
+  "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+  "bench_process": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/Users/airbate/orca/workspaces/amebench/amebench-w11:/work",
+      "-w",
+      "/work",
+      "amebench-riscv:latest",
+      "bench",
+      "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.c",
+      "--task",
+      "moe_noaux_router",
+      "--proxy",
+      "--json"
+    ],
+    "docker_host": "unix:///Users/airbate/.colima/default/docker.sock",
+    "started_at": "2026-12-25T02:58:18.914906+00:00",
+    "timeout_seconds": 300.0,
+    "elapsed_seconds": 0.9154837080277503,
+    "returncode": 0,
+    "stdout": "{\n  \"baseline\": null,\n  \"baseline_cycles\": null,\n  \"baseline_instret\": null,\n  \"case\": null,\n  \"cycles\": 21690,\n  \"instret\": 21703,\n  \"iterations\": 10,\n  \"kernel\": \"/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.c\",\n  \"max_abs_error\": 0.0,\n  \"notes\": \"Output matched the CPU oracle on QEMU proxy case (max_abs_error=0). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims.\",\n  \"output_shape\": \"[3, 8], [3, 8]\",\n  \"repeats\": 5,\n  \"runner\": \"qemu\",\n  \"speedup_vs_baseline\": null,\n  \"task\": \"moe_noaux_router\",\n  \"validated\": true,\n  \"workload\": \"qemu_proxy\"\n}\n",
+    "stderr": ""
+  },
+  "bench_result": {
+    "baseline": null,
+    "baseline_cycles": null,
+    "baseline_instret": null,
+    "case": null,
+    "cycles": 21690,
+    "instret": 21703,
+    "iterations": 10,
+    "kernel": "/work/results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.c",
+    "max_abs_error": 0.0,
+    "notes": "Output matched the CPU oracle on QEMU proxy case (max_abs_error=0). QEMU is not cycle-accurate; cycles and instret are for relative comparison only, not board-level claims. M3 m3_full_max65536; one QEMU proxy invocation; not an authoritative ranking.",
+    "output_shape": "[3, 8], [3, 8]",
+    "repeats": 5,
+    "runner": "qemu",
+    "speedup_vs_baseline": null,
+    "task": "moe_noaux_router",
+    "validated": true,
+    "workload": "qemu_proxy",
+    "source": {
+      "agent": "eval_matrix_m3",
+      "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast"
+    }
+  },
+  "matrix_result": {
+    "model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "actual_model": "fireworks-nexus/kimi-k3p1-pro-ultrafast",
+    "provider": "fireworks-nexus",
+    "task": "moe_noaux_router",
+    "category": "pass",
+    "outcome_class": "pass",
+    "detail": null,
+    "finish_reason": "stop",
+    "http_status": 200,
+    "prompt_tokens": 923,
+    "completion_tokens": 3084,
+    "total_tokens": 4007,
+    "cached_prompt_tokens": 922,
+    "gateway_elapsed_seconds": 8.814179375011008,
+    "bench_elapsed_seconds": 0.9154837080277503,
+    "estimated_cost_usd": 0.077566,
+    "gateway_reported_cost_usd": 0.077566,
+    "validated": true,
+    "cycles": 21690,
+    "instret": 21703,
+    "max_abs_error": 0.0,
+    "workload": "qemu_proxy",
+    "raw_path": "results/m3/full/raw/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.json",
+    "submission_path": "results/m3/full/submissions/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.c",
+    "bench_path": "results/m3/full/bench/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.json",
+    "log_path": "results/m3/full/logs/fireworks-nexus__kimi-k3p1-pro-ultrafast/moe_noaux_router/repeat_3.log",
+    "repeat": 3
+  }
+}

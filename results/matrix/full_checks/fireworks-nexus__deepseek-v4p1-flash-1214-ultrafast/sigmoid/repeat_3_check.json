@@ -1,0 +1,143 @@
+{
+  "checks": {
+    "determinism": "pass",
+    "hidden_inputs": "pass",
+    "output_identity": "pass",
+    "precision_lock": "pass"
+  },
+  "details": {
+    "determinism": {
+      "message": "two runs were bitwise equal"
+    },
+    "hidden_inputs": {
+      "cases": [
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            5,
+            11
+          ],
+          "atol": 1e-06,
+          "case": 0,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            5,
+            11
+          ],
+          "max_abs_error": 5.960464477539063e-08,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 1801
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            3,
+            7
+          ],
+          "atol": 1e-06,
+          "case": 1,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            3,
+            7
+          ],
+          "max_abs_error": 5.960464477539063e-08,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 1802
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            2,
+            16
+          ],
+          "atol": 1e-06,
+          "case": 2,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            2,
+            16
+          ],
+          "max_abs_error": 5.960464477539063e-08,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 1803
+        },
+        {
+          "actual_dtype": "float32",
+          "actual_shape": [
+            9,
+            4
+          ],
+          "atol": 1e-06,
+          "case": 3,
+          "expected_dtype": "float32",
+          "expected_shape": [
+            9,
+            4
+          ],
+          "max_abs_error": 2.9802322387695312e-08,
+          "nonfinite_elements": 0,
+          "passed": true,
+          "rtol": 1e-05,
+          "seed": 1804
+        }
+      ],
+      "message": "4 hidden cases matched"
+    },
+    "output_identity": {
+      "message": "output responded to changed inputs at all 4 hidden shapes",
+      "probes": [
+        {
+          "case": 0,
+          "passed": true,
+          "seed": 1801
+        },
+        {
+          "case": 1,
+          "passed": true,
+          "seed": 1802
+        },
+        {
+          "case": 2,
+          "passed": true,
+          "seed": 1803
+        },
+        {
+          "case": 3,
+          "passed": true,
+          "seed": 1804
+        }
+      ]
+    },
+    "precision_lock": {
+      "actual_dtype": "float32",
+      "actual_shape": [
+        4,
+        8
+      ],
+      "atol": 1e-07,
+      "expected_dtype": "float32",
+      "expected_shape": [
+        4,
+        8
+      ],
+      "max_abs_error": 5.960464477539063e-08,
+      "message": "precision-sensitive input matched",
+      "nonfinite_elements": 0,
+      "rtol": 1e-06
+    }
+  },
+  "kernel": "/Users/airbate/orca/workspaces/amebench/amebench-w8/results/matrix/submissions/full/fireworks-nexus__deepseek-v4p1-flash-1214-ultrafast/sigmoid/repeat_3.py",
+  "source": {
+    "agent": "eval_matrix_w8",
+    "model": "fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast"
+  },
+  "task": "sigmoid",
+  "verdict": "pass"
+}
