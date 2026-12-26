@@ -35,10 +35,11 @@
 | M3-W11 评测矩阵 pilot（C/RVV：4 task × 4 模型 × 1 次） | done（full 被护栏暂停，待主人决定） | amebench-w11（commit ef3e52b，已合并 main b4ca7d9） | 独立 verifier（sonnet）全 PASS：16 响应真实、统计重算一致、2 格 Docker 重跑复现、124 passed+11 skipped。9 pass / 7 token_truncation（43.75% error）、83,568 tokens/$0.447 | 已按主人决定执行 max_tokens=65536 重跑，见下一行 |
 | M3-W11 重跑 pilot（max_tokens=65536，4 task × 4 模型 × 1 次，run label `m3_pilot_max65536`） | done（16/16 pass） | 主人直接指示执行（2026-12-24） | `results/m3/pilot_max65536/`：16 pass / 0 error、全部 finish_reason=stop、237,883 tokens（reasoning 约 202,269）、1106.4s、$0.810；124 passed+11 skipped；详见 `docs/M3_PILOT_MAX65536_RESULTS.md` | — |
 | M3-W11 full（10 task × 4 模型 × 3 次，max_tokens=65536，护栏 $7/2.0M） | done | amebench-w11（commit 201b54b，已合并 main ea01786） | 独立 verifier（sonnet）全 PASS：120 raw 与 summary 逐字段一致、统计重算 0 误差、Docker 复现 2 pass + 3 失败日志吻合、126 passed+11 skipped。111 pass/1 compile_fail/3 run_fail/2 timeout/3 gateway_error；1,770,622 tokens/$5.34；35/40 稳定。Kimi 30/30、GLM 29/30、DeepSeek 28/30、MiniMax 24/30 | M3 正确性矩阵完成；饱和目标未达（pass 92.5%），性能协议（m3_perf_v1 speedup）未跑 |
+| M3-W12 性能协议 m3_perf_v1（W11 通过提交 vs scalar baseline speedup） | done | amebench-w12（commit eda1d90，已合并 main 996ff2d） | 独立 verifier（sonnet）全 PASS：111 实测/9 gated、10 task 全模型、8/111 noisy、geomean Kimi 1.1945/DeepSeek 1.2250/GLM 1.0006/MiniMax 1.2783、138 passed+12 skipped | M3 完成 |
 
 ## 需要主人决定
 - **M3 正确性矩阵完成，但难度目标未达**：pass 率 92.5%（目标 30–70%）、完成提交正确率 96.5%（目标 40–80%）、Kimi 30/30 饱和。真实非 error 失败只出现在 2 个 task（moe_dispatch_grouped_swiglu、moe_noaux_router）。下一步选项：① 跑 M3 性能协议（m3_perf_v1：C/RVV vs scalar baseline speedup + 噪声标注，不调模型，成本低）——推荐，这是真正区分度所在；② 再加更难的 task（成本更高）；③ M3 到此为止。
-- 主人 2026-12-23 决定（M2 后）：暂不建公开仓库、不 push、不对外发布；传播稿等公开后再起草；M2 数据与验收证据本地保存。
+- 主人 2026-12-26 决定：批准建 GitHub 仓库并公开 amebench、重写 README（含结果数据表）；仍不自动发传播稿。
 
 ## 今日进展（有实质进展才写）
 - 2026-12-24：按主人选项 ① 执行 max_tokens 重跑 pilot。`tools/eval_matrix_m3.py` 增加 `--run-label` 与 `protocol` 记录、MiniMax 不再单独覆盖 max_tokens、输出路径改为绝对路径；`tests/test_eval_matrix_m3.py` 同步。新 run label `m3_pilot_max65536`、新输出目录，旧 pilot 全部保留。结果 16/16 pass、0 error、$0.810；full 预测略超 $6/1.5M 护栏，暂停待主人决定。
@@ -50,4 +51,4 @@
 - 不 copy xsai-blas 代码（license 未核实）：参考实现全部自己写（numpy/torch CPU）。
 - 没有真实数字不写榜单结论；不冒充板级数据。
 - 名称：amebench，MIT；不使用 KernelBench-RISC-V / 香炉峰 / XiangShan。
-- 不自动建 GitHub 仓库、不 push、不对外发布。
+- 已获主人 2026-12-26 批准建 GitHub 仓库（airbate/amebench）并 push；传播稿仍待批准。
