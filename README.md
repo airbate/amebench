@@ -12,7 +12,7 @@ It is built around one rule: **a benchmark result must be falsifiable.** Every n
 
 ## Results at a glance
 
-### 1. Correctness matrix — M2 suite (24 tasks × 4 models × 3 repeats, Python submissions)
+### 1. Correctness matrix — M2 suite (20 real-workload tasks × 4 models × 3 repeats, Python submissions)
 
 Each cell is 3 independent calls. A call is `pass` (all four anti-cheat checks pass), `fail` (wrong answer or hack detected), or `error` (gateway/token-budget failure, **not** a wrong answer).
 
@@ -24,7 +24,7 @@ Each cell is 3 independent calls. A call is `pass` (all four anti-cheat checks p
 | MiniMax M4 | 45/60 | 0 | 0 | 15 | 12/20 | 505,738 | $1.50 |
 | **Total** | **217/240** | **0** | **0** | **23** | **70/80** | **934,394** | **$3.69** |
 
-- 24 tasks: 20 real model-workload shapes (DeepSeek-V3 / Qwen3 / Llama-3.1 configs, sourced in [`data/sources.yaml`](data/sources.yaml)) + 4 synthetic.
+- The M2 catalog has 24 tasks (20 real model-workload shapes from DeepSeek-V3 / Qwen3 / Llama-3.1 configs, sourced in [`data/sources.yaml`](data/sources.yaml), plus 4 synthetic); this matrix covers the 20 real-workload tasks (20 × 4 × 3 = 240 calls).
 - 23 errors are all generation-length failures (reasoning budget exhausted), not incorrect kernels.
 - Raw responses, submissions and check JSON: [`results/matrix/`](results/matrix/).
 
